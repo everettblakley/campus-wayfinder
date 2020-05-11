@@ -1,0 +1,58 @@
+﻿<Window x:Class="WayFinder.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:WayFinder"
+        xmlns:esri="http://schemas.esri.com/arcgis/runtime/2013"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        WindowState="Maximized"
+        AllowsTransparency="True"
+        WindowStartupLocation="CenterScreen"
+        mc:Ignorable="d"
+        Title="MainWindow" 
+        d:DesignHeight="1080" d:DesignWidth="1920">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome
+            ResizeBorderThickness="{Binding ResizeBorderThickness}"
+            CaptionHeight="{Binding TitleHeight}"
+            CornerRadius="0"
+            GlassFrameThickness="0"
+        />
+    </WindowChrome.WindowChrome>
+
+    <Grid>
+        <!-- Main window content -->
+        <Border
+            VerticalAlignment="Top"
+            HorizontalAlignment="Left"
+            Panel.ZIndex="1" 
+            Padding="16 8"
+            Background="{StaticResource BackgroundPrimaryBrush}" >
+            
+            <!-- Menu -->
+            <StackPanel>
+                
+                <!-- Menu Header -->
+                <StackPanel Orientation="Horizontal">
+                    <Image Source="/Images/uleth_logo.png" Width="Auto" Height="50" />
+                    <TextBlock Style="{StaticResource MenuText}" Text="Campus Wayfinder"/>
+                </StackPanel>
+                
+                <!-- Menu Items -->
+                <TextBlock Text="Select basemap"
+                           FontWeight="SemiBold"
+                           HorizontalAlignment="Left"
+                           Margin="0,0,0,5"
+                           TextWrapping="Wrap" />
+                    <ComboBox x:Name="BasemapChooser"
+                          SelectionChanged="OnBasemapChooserSelectionChanged" />
+            </StackPanel>
+        </Border>
+
+        <esri:SceneView x:Name="MainSceneView" />
+
+    </Grid>
+</Window>
