@@ -8,12 +8,17 @@
         WindowStyle="None"
         ResizeMode="NoResize"
         WindowState="Maximized"
+        UseLayoutRounding="True"
         AllowsTransparency="True"
         WindowStartupLocation="CenterScreen"
         mc:Ignorable="d"
         Title="MainWindow" 
         d:DesignHeight="1080" d:DesignWidth="1920">
 
+    <Window.Resources>
+        <local:SceneViewModel x:Key="SceneViewModel" />
+    </Window.Resources>
+    
     <WindowChrome.WindowChrome>
         <WindowChrome
             ResizeBorderThickness="{Binding ResizeBorderThickness}"
@@ -28,31 +33,15 @@
         <Border
             VerticalAlignment="Top"
             HorizontalAlignment="Left"
-            Panel.ZIndex="1" 
-            Padding="16 8"
-            Background="{StaticResource BackgroundPrimaryBrush}" >
-            
-            <!-- Menu -->
-            <StackPanel>
-                
-                <!-- Menu Header -->
-                <StackPanel Orientation="Horizontal">
-                    <Image Source="/Images/uleth_logo.png" Width="Auto" Height="50" />
-                    <TextBlock Style="{StaticResource MenuText}" Text="Campus Wayfinder"/>
-                </StackPanel>
-                
-                <!-- Menu Items -->
-                <TextBlock Text="Select basemap"
-                           FontWeight="SemiBold"
-                           HorizontalAlignment="Left"
-                           Margin="0,0,0,5"
-                           TextWrapping="Wrap" />
-                    <ComboBox x:Name="BasemapChooser"
-                          SelectionChanged="OnBasemapChooserSelectionChanged" />
-            </StackPanel>
+            Panel.ZIndex="1">
+
+            <local:MenuControl />
         </Border>
 
-        <esri:SceneView x:Name="MainSceneView" />
-
+        
+        <esri:SceneView DataContext="{StaticResource SceneViewModel}" 
+                        x:Name="MainSceneView" 
+                        Scene="{Binding Scene}"/>
+                
     </Grid>
 </Window>

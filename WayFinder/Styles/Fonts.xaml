@@ -24,5 +24,7 @@
     <system:String x:Key="FontAwesomeEllipsisVIcon">&#xf142;</system:String>
     <system:String x:Key="FontAwesomePaperclipIcon">&#xf0c6;</system:String>
     <system:String x:Key="FontAwesomeEmojiIcon">&#xf118;</system:String>
+    <system:String x:Key="FontAwesomeChevron">&#xf078;</system:String>
+    <system:String x:Key="FontAwesomeCaret">&#xf0d7;</system:String>
     
 </ResourceDictionary>
