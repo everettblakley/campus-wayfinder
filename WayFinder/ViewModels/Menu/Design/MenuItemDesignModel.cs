@@ -1,4 +1,7 @@
-﻿namespace WayFinder
+﻿using System.Windows;
+using System.Windows.Controls;
+
+namespace WayFinder
 { 
     /// <summary>
     /// Design-time data for a <see cref="MenuItemViewModel"/>

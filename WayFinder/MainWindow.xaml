@@ -16,32 +16,71 @@
         d:DesignHeight="1080" d:DesignWidth="1920">
 
     <Window.Resources>
-        <local:SceneViewModel x:Key="SceneViewModel" />
+        <local:MapViewModel x:Key="MainWindowMapViewModel" />
     </Window.Resources>
-    
+
     <WindowChrome.WindowChrome>
         <WindowChrome
-            ResizeBorderThickness="{Binding ResizeBorderThickness}"
-            CaptionHeight="{Binding TitleHeight}"
+            ResizeBorderThickness="0"
+            CaptionHeight="0"
             CornerRadius="0"
             GlassFrameThickness="0"
         />
     </WindowChrome.WindowChrome>
 
     <Grid>
-        <!-- Main window content -->
-        <Border
-            VerticalAlignment="Top"
-            HorizontalAlignment="Left"
-            Panel.ZIndex="1">
+        <!-- Menu -->
+        <Grid Panel.ZIndex="1"
+              VerticalAlignment="Top"
+              HorizontalAlignment="Left">
 
-            <local:MenuControl />
-        </Border>
 
-        
-        <esri:SceneView DataContext="{StaticResource SceneViewModel}" 
+            <Border Background="{StaticResource BackgroundPrimaryBrush}"
+                Grid.Column="0"
+                Padding="16"
+                CornerRadius="0 0 24 0">
+
+                <StackPanel>
+                    <!-- Static menu header -->
+                    <StackPanel Orientation="Horizontal" >
+                        <Image Source="/Images/uleth_logo.png" 
+                           VerticalAlignment="Center"
+                           Width="Auto" Height="50"
+                           Margin="16 0"/>
+
+                        <TextBlock Text="Campus WayFinder" 
+                               FontSize="{StaticResource FontSizeLarge}"
+                               Foreground="{StaticResource ForegroundLightBrush}"
+                               VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <!-- Menu content -->
+                    <Border Padding="16">
+                        <StackPanel>
+                            <!-- Building selector -->
+                            <TextBlock Text="Select a building" />
+                            <ComboBox DataContext="{Binding Scene}"
+                                  ItemsSource="{Binding BuildingOptions, Converter={local:FeatureQueryToListConverter}, ConverterParameter=Name}"
+                                  SelectedValue="{Binding SelectedBuilding}"/>
+                            
+                        </StackPanel>
+                    </Border>
+
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Maps -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <esri:SceneView DataContext="{Binding Scene}" 
                         x:Name="MainSceneView" 
-                        Scene="{Binding Scene}"/>
-                
+                        Grid.Column="0"
+                        Scene="{Binding Scene}" />
+        </Grid>
     </Grid>
 </Window>

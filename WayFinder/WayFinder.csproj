@@ -61,28 +61,49 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </ApplicationDefinition>
-    <Compile Include="Controls\MenuItemControl.xaml.cs">
+    <Compile Include="Animations\MenuAnimations.cs" />
+    <Compile Include="Animations\StoryboardHelpers.cs" />
+    <Compile Include="Controls\Menu\BaseMenu.cs" />
+    <Compile Include="Controls\Menu\MenuItemControl.xaml.cs">
       <DependentUpon>MenuItemControl.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Controls\MenuControl.xaml.cs">
-      <DependentUpon>MenuControl.xaml</DependentUpon>
+    <Compile Include="Controls\Menu\MainMenuControl.xaml.cs">
+      <DependentUpon>MainMenuControl.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Controls\Menu\MenuWrapperControl.xaml.cs">
+      <DependentUpon>MenuWrapperControl.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="DataModels\DataUrls.cs" />
     <Compile Include="DataModels\MenuItemType.cs" />
+    <Compile Include="DataModels\ApplicationMenuType.cs" />
     <Compile Include="Resources\MultiSizeImage.cs" />
     <Compile Include="ValueConverters\BaseValueConverter.cs" />
     <Compile Include="ValueConverters\MenuItemTypeValueConverter.cs" />
+    <Compile Include="ValueConverters\FeatureQueryToListConverter.cs" />
+    <Compile Include="ValueConverters\MenuTypeValueConverter.cs" />
+    <Compile Include="ValueConverters\MenuWrapperContentConverter.cs" />
     <Compile Include="ViewModels\Base\BaseViewModel.cs" />
     <Compile Include="ViewModels\Base\RelayCommand.cs" />
+    <Compile Include="ViewModels\MainWindowViewModel.cs" />
+    <Compile Include="ViewModels\Menu\BaseMenuViewModel.cs" />
+    <Compile Include="ViewModels\Menu\Design\MenuWrapperDesignModel.cs" />
     <Compile Include="ViewModels\Menu\Design\MenuDesignModel.cs" />
     <Compile Include="ViewModels\Menu\Design\MenuItemDesignModel.cs" />
+    <Compile Include="ViewModels\Menu\MainMenuViewModel.cs" />
     <Compile Include="ViewModels\Menu\MenuItemViewModel.cs" />
     <Compile Include="ViewModels\Menu\MenuViewModel.cs" />
+    <Compile Include="ViewModels\Menu\MenuWrapperViewModel.cs" />
+    <Compile Include="ViewModels\MapViewModel.cs" />
     <Compile Include="ViewModels\SceneViewModel.cs" />
-    <Page Include="Controls\MenuItemControl.xaml">
+    <Page Include="Controls\Menu\MenuItemControl.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
-    <Page Include="Controls\MenuControl.xaml">
+    <Page Include="Controls\Menu\MainMenuControl.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Controls\Menu\MenuWrapperControl.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

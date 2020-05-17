@@ -1,4 +1,7 @@
-﻿namespace WayFinder
+﻿using System.Windows;
+using System.Windows.Controls;
+
+namespace WayFinder
 {
     /// <summary>
     /// View model for a menu item

@@ -15,17 +15,17 @@
                         <Grid>
                             <!-- Header Design -->
                             <Border Background="{StaticResource BackgroundPrimaryBrush}"
-                                    Padding="16" 
+                                    Padding="16 8" 
                                     Visibility="{Binding Type, Converter={local:MenuItemTypeToVisibilityConverter}, ConverterParameter=Header}">
 
-                                <TextBlock FontSize="{StaticResource FontSizeLarge}"
+                                <TextBlock FontSize="{StaticResource FontSizeRegular}"
                                            Foreground="{StaticResource ForegroundLightBrush}"
                                            Text="{Binding Text}" />
                             </Border>
 
                             <!-- Menu Item Design -->
                             <Border Background="{StaticResource BackgroundPrimaryBrush}"
-                                    Padding="16 0"
+                                    Padding="16 8"
                                     Visibility="{Binding Type, Converter={local:MenuItemTypeToVisibilityConverter}, ConverterParameter=MenuItem}">
 
                                 <StackPanel Orientation="Horizontal">
@@ -33,20 +33,20 @@
                                     <TextBlock Text="{Binding Icon}"   
                                                VerticalAlignment="Center"
                                                Foreground="{StaticResource ForegroundLightBrush}"
-                                               FontSize="{StaticResource FontSizeLarge}"
+                                               FontSize="{StaticResource FontSizeRegular}"
                                                FontFamily="{StaticResource FontAwesomeSolid}" />
                                     <!-- Text -->
                                     <TextBlock Text="{Binding Text}"
                                                VerticalAlignment="Center"
-                                               FontSize="{StaticResource FontSizeLarge}"
+                                               FontSize="{StaticResource FontSizeRegular}"
                                                Foreground="{StaticResource ForegroundLightBrush}"
-                                               Padding="8 16" />
+                                               Padding="8 0" />
                                 </StackPanel>
                             </Border>
 
                             <!-- Sub-menu Header -->
                             <Border Background="{StaticResource BackgroundPrimaryBrush}"
-                                    Padding="16" 
+                                    Padding="16 8" 
                                     Visibility="{Binding Type, Converter={local:MenuItemTypeToVisibilityConverter}, ConverterParameter=SubMenuHeader}">
                                 <Grid >
                                     <Grid.ColumnDefinitions>
@@ -61,10 +61,10 @@
                                                VerticalAlignment="Center"
                                                Grid.Column="0"
                                                Foreground="{StaticResource ForegroundLightBrush}"
-                                               FontSize="{StaticResource FontSizeLarge}"
+                                               FontSize="{StaticResource FontSizeRegular}"
                                                FontFamily="{StaticResource FontAwesomeSolid}" />
                                     <!-- Text -->
-                                    <TextBlock FontSize="{StaticResource FontSizeLarge}"
+                                    <TextBlock FontSize="{StaticResource FontSizeRegular}"
                                                Grid.Column="1"
                                                Foreground="{StaticResource ForegroundLightBrush}"
                                                VerticalAlignment="Center"
@@ -75,24 +75,24 @@
                                                Grid.Column="2"
                                                Text="{StaticResource FontAwesomeCaret}"
                                                VerticalAlignment="Center"
-                                               FontSize="{StaticResource FontSizeLarge}"
+                                               FontSize="{StaticResource FontSizeRegular}"
                                                FontFamily="{StaticResource FontAwesomeSolid}" />
                                 </Grid>
                             </Border>
 
                             <!-- Sub-menu item -->
                             <Border Background="{StaticResource BackgroundSecondaryBrush}"
-                                    Padding="32 16"
+                                    Padding="32 8"
                                     Visibility="{Binding Type, Converter={local:MenuItemTypeToVisibilityConverter}, ConverterParameter=SubMenuItem}">
                                 <StackPanel Orientation="Horizontal">
                                     <!-- Icon -->
                                     <TextBlock Text="{Binding Icon}"   
                                                VerticalAlignment="Center"
                                                Foreground="{StaticResource ForegroundLightBrush}"
-                                               FontSize="{StaticResource FontSizeLarge}"
+                                               FontSize="{StaticResource FontSizeRegular}"
                                                FontFamily="{StaticResource FontAwesomeSolid}" />
                                     <!-- Text -->
-                                    <TextBlock FontSize="{StaticResource FontSizeLarge}"
+                                    <TextBlock FontSize="{StaticResource FontSizeRegular}"
                                                Foreground="{StaticResource ForegroundLightBrush}"
                                                VerticalAlignment="Center"
                                                Margin="16 0"

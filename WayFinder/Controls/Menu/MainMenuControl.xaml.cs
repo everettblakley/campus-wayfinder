@@ -5,9 +5,9 @@ namespace WayFinder
     /// <summary>
     /// Interaction logic for Menu.xaml
     /// </summary>
-    public partial class MenuControl : UserControl
+    public partial class MainMenuControl : UserControl
     {
-        public MenuControl()
+        public MainMenuControl()
         {
             InitializeComponent();
         }

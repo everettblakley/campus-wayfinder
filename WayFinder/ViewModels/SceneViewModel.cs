@@ -1,12 +1,16 @@
-﻿
-
+﻿using Esri.ArcGISRuntime.Data;
 using Esri.ArcGISRuntime.Geometry;
 using Esri.ArcGISRuntime.Mapping;
+using Esri.ArcGISRuntime.Symbology;
+using Esri.ArcGISRuntime.Tasks.NetworkAnalysis;
 using Esri.ArcGISRuntime.UI.Controls;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
+using SelectionMode = Esri.ArcGISRuntime.Mapping.SelectionMode;
 
 namespace WayFinder
 {
@@ -23,30 +27,14 @@ namespace WayFinder
         private Scene _scene;
 
         /// <summary>
-        /// Location of the water building
+        /// Currently selected building
         /// </summary>
-        private readonly MapPoint waterBuilding = new MapPoint(-112.87, 49.68, SpatialReferences.Wgs84);
+        private string _selectedBuilding { get; set; } = "";
 
         /// <summary>
-        /// Camera for the scene
+        /// List of all buildings in the BuildingOutlines layer
         /// </summary>
-        private Camera camera;
-
-        // Dictionary that associates names with basemaps
-        private readonly Dictionary<string, Basemap> _basemapOptions = new Dictionary<string, Basemap>()
-        {
-            {"Streets (Raster)", Basemap.CreateStreets()},
-            {"Streets (Vector)", Basemap.CreateStreetsVector()},
-            {"Streets - Night (Vector)", Basemap.CreateStreetsNightVector()},
-            {"Imagery (Raster)", Basemap.CreateImagery()},
-            {"Imagery with Labels (Raster)", Basemap.CreateImageryWithLabels()},
-            {"Imagery with Labels (Vector)", Basemap.CreateImageryWithLabelsVector()},
-            {"Dark Gray Canvas (Vector)", Basemap.CreateDarkGrayCanvasVector()},
-            {"Light Gray Canvas (Raster)", Basemap.CreateLightGrayCanvas()},
-            {"Light Gray Canvas (Vector)", Basemap.CreateLightGrayCanvasVector()},
-            {"Navigation (Vector)", Basemap.CreateNavigationVector()},
-            {"OpenStreetMap (Raster)", Basemap.CreateOpenStreetMap()}
-        };
+        private FeatureQueryResult _buildingOptions { get; set; }
 
         #endregion
 
@@ -61,16 +49,33 @@ namespace WayFinder
             set { _scene = value; OnPropertyChanged(); }
         }
 
-        #endregion
-
-        #region Public Commands
+        /// <summary>
+        /// Public getter/setter for the selected building combo box
+        /// </summary>
+        public string SelectedBuilding
+        {
+            get { return _selectedBuilding; }
+            set { _selectedBuilding = value; OnPropertyChanged(); }
+        }
 
         /// <summary>
-        /// Command to change the basemap of the scene
+        /// Public getter/setter for the values in the Buildings combo box
         /// </summary>
-        public ICommand ChangeBaseMap { get; set; }
+        public FeatureQueryResult BuildingOptions
+        {
+            get { return _buildingOptions; }
+            set { _buildingOptions = value; OnPropertyChanged(); }
+        }
 
-        public ICommand MoveForwardCommand { get; set; }
+        /// <summary>
+        /// Event handler for when the building selection is changed
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="e"></param>
+        public void OnBuildingSelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            // Pan the scene to the extent of that building
+        }
 
         #endregion
 
@@ -79,39 +84,67 @@ namespace WayFinder
         /// <summary>
         /// Default constructor
         /// </summary>
-        public SceneViewModel()
+        public SceneViewModel(FeatureLayer buildingOutlines)
         {
-            // Instantiate the camera
-            camera = new Camera(waterBuilding, 1000, 0, 0, 0);
+            // Set the Building Outlines layer
+            BuildingOutlinesLayer = buildingOutlines;
 
-            // Initialize the scene
-            _scene = new Scene
+            // Load required data needed
+            LoadScene();
+        }
+
+        /// <summary>
+        /// Event listener for when the Building Outlines are done loading
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="e"></param>
+        private async void Scene_Loaded(object sender, EventArgs e)
+        {
+            // Set the building options 
+            var queryParams = new QueryParameters();
+            BuildingOptions = await BuildingOutlinesLayer.FeatureTable.QueryFeaturesAsync(queryParams);
+        }
+
+
+        #endregion
+
+        #region Private Methods
+
+        /// <summary>
+        /// The Building Outlines feature layer
+        /// </summary>
+        private FeatureLayer BuildingOutlinesLayer;
+
+        /// <summary>
+        /// The Building Structure feature layer
+        /// </summary>
+        private FeatureLayer BuildingStructureLayer;
+
+        private void LoadScene()
+        {
+            try
             {
-                Basemap = Basemap.CreateLightGrayCanvas(),
-                InitialViewpoint = new Viewpoint(waterBuilding, camera)
-            };
+                // Initialize the scene
+                _scene = new Scene();
 
-            ChangeBaseMap = new RelayCommand(OnBaseMapSelectionChanged);
-            MoveForwardCommand = new RelayCommand(async () => await OnMoveForward());
+                // Add event listener for when the scene is loaded
+                Scene.Loaded += Scene_Loaded;
 
+                // Load the layers into the scene
+                _scene.OperationalLayers.Add(BuildingOutlinesLayer);
+                //_scene.OperationalLayers.Add(BuildingStructureLayer);
+
+                // Set the view point
+                _scene.InitialViewpoint = new Viewpoint(BuildingOutlinesLayer.FullExtent);
+
+                Scene = _scene;
+            }
+            catch(Exception ex)
+            {
+                MessageBox.Show(ex.ToString());
+            }
         }
 
         #endregion
-
-        #region Commands
-
-        private async Task OnMoveForward()
-        {
-            await Task.Delay(1);
-        }
-
-
-        private void OnBaseMapSelectionChanged()
-        {
-            var basemap = _scene.Basemap;
-        }
-
-        #endregion
-
     }
 }
