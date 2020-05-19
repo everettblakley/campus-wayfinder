@@ -5,28 +5,12 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:WayFinder"
         xmlns:esri="http://schemas.esri.com/arcgis/runtime/2013"
-        WindowStyle="None"
-        ResizeMode="NoResize"
         WindowState="Maximized"
         UseLayoutRounding="True"
-        AllowsTransparency="True"
         WindowStartupLocation="CenterScreen"
         mc:Ignorable="d"
         Title="MainWindow" 
         d:DesignHeight="1080" d:DesignWidth="1920">
-
-    <Window.Resources>
-        <local:MapViewModel x:Key="MainWindowMapViewModel" />
-    </Window.Resources>
-
-    <WindowChrome.WindowChrome>
-        <WindowChrome
-            ResizeBorderThickness="0"
-            CaptionHeight="0"
-            CornerRadius="0"
-            GlassFrameThickness="0"
-        />
-    </WindowChrome.WindowChrome>
 
     <Grid>
         <!-- Menu -->
@@ -55,13 +39,16 @@
                     </StackPanel>
 
                     <!-- Menu content -->
-                    <Border Padding="16">
+                    <Border Padding="16"
+                            MaxWidth="300">
                         <StackPanel>
                             <!-- Building selector -->
                             <TextBlock Text="Select a building" />
-                            <ComboBox DataContext="{Binding Scene}"
-                                  ItemsSource="{Binding BuildingOptions, Converter={local:FeatureQueryToListConverter}, ConverterParameter=Name}"
-                                  SelectedValue="{Binding SelectedBuilding}"/>
+                            <ComboBox DataContext="{Binding SceneViewModel}"
+                                      ItemsSource="{Binding BuildingOptions, Converter={local:FeatureQueryToListConverter}, ConverterParameter=BNAME}"
+                                      SelectedValue="{Binding SelectedBuilding}" 
+                                      IsEnabled="{Binding Busy, Converter={local:InverseBooleanConverter}}"/>
+
                             
                         </StackPanel>
                     </Border>
@@ -72,15 +59,25 @@
 
         <!-- Maps -->
         <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+            
 
-            <esri:SceneView DataContext="{Binding Scene}" 
-                        x:Name="MainSceneView" 
-                        Grid.Column="0"
-                        Scene="{Binding Scene}" />
+            <esri:SceneView
+                local:CameraAttachedProperty.Value="{Binding SceneViewModel.Camera}"
+                Scene="{Binding SceneViewModel.Scene}"
+                x:Name="MainSceneView" 
+                Grid.Row="0" />
+
+            <Border Padding="16"
+                    Grid.Row="1"
+                    Background="White"
+                    Opacity="0.5"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Bottom">
+                <TextBlock 
+                                TextWrapping="Wrap"
+                                Foreground="{StaticResource ForegroundVeryDarkBrush}"
+                                Text="{Binding Path=Camera, ElementName=MainSceneView, Converter={local:CameraToStringConverter}}" />
+            </Border>
         </Grid>
     </Grid>
 </Window>

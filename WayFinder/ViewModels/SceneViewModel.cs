@@ -2,15 +2,10 @@
 using Esri.ArcGISRuntime.Geometry;
 using Esri.ArcGISRuntime.Mapping;
 using Esri.ArcGISRuntime.Symbology;
-using Esri.ArcGISRuntime.Tasks.NetworkAnalysis;
-using Esri.ArcGISRuntime.UI.Controls;
 using System;
-using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using SelectionMode = Esri.ArcGISRuntime.Mapping.SelectionMode;
 
 namespace WayFinder
 {
@@ -22,31 +17,62 @@ namespace WayFinder
         #region Private Members
 
         /// <summary>
-        /// The scene which will be displayed
+        /// Private variable which will be set when an operation is being perform as to not do things multiple times
         /// </summary>
-        private Scene _scene;
+        private bool busy { get; set; } = false;
+
+        /// <summary>
+        /// Private scene variable
+        /// </summary>
+        private Scene scene { get; set; }
 
         /// <summary>
         /// Currently selected building
         /// </summary>
-        private string _selectedBuilding { get; set; } = "";
+        private string selectedBuilding { get; set; } = "";
 
         /// <summary>
         /// List of all buildings in the BuildingOutlines layer
         /// </summary>
-        private FeatureQueryResult _buildingOptions { get; set; }
+        private FeatureQueryResult buidlingOptions { get; set; }
+
+        /// <summary>
+        /// Default camera position for when the application first loads
+        /// </summary>
+        private readonly static Camera defaultCamera = new Camera(new MapPoint(-112.8523, 49.6758, 421.0894), 274.3300, 61.9103, 0);
+
+        /// <summary>
+        /// Private camera variable
+        /// </summary>
+        private Camera camera { get; set; } = defaultCamera;
+
+        /// <summary>
+        /// The Building Outlines feature layer
+        /// </summary>
+        private FeatureLayer BuildingOutlinesLayer { get; set; }
+
+        /// <summary>
+        /// Feature layer for the camera positions for each building, used when setting the camera within the <see cref="SetCameraPositionToBuilding(string)"/> method
+        /// </summary>
+        private FeatureLayer CameraPositionsLayer { get; set; }
 
         #endregion
 
         #region Public Properties
 
         /// <summary>
-        /// Public getter and setter for the scene
+        /// Public getter for the busy flag
         /// </summary>
+        public bool Busy
+        {
+            get { return busy; }
+            private set { busy = value; }
+        }
+
         public Scene Scene
         {
-            get { return _scene; }
-            set { _scene = value; OnPropertyChanged(); }
+            get { return scene; }
+            set { scene = value; OnPropertyChanged(); }
         }
 
         /// <summary>
@@ -54,8 +80,15 @@ namespace WayFinder
         /// </summary>
         public string SelectedBuilding
         {
-            get { return _selectedBuilding; }
-            set { _selectedBuilding = value; OnPropertyChanged(); }
+            get { return selectedBuilding; }
+            set
+            {
+                // Set the scene extent to the selected value
+                SetCameraPositionToBuilding(value);
+
+                // Set the value of the combo box
+                selectedBuilding = value;
+            }
         }
 
         /// <summary>
@@ -63,18 +96,17 @@ namespace WayFinder
         /// </summary>
         public FeatureQueryResult BuildingOptions
         {
-            get { return _buildingOptions; }
-            set { _buildingOptions = value; OnPropertyChanged(); }
+            get { return buidlingOptions; }
+            set { buidlingOptions = value; OnPropertyChanged(); }
         }
 
         /// <summary>
-        /// Event handler for when the building selection is changed
+        /// Public getter and private setter for the camera property, which the SceneView is bound too
         /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        public void OnBuildingSelectionChanged(object sender, SelectionChangedEventArgs e)
+        public Camera Camera
         {
-            // Pan the scene to the extent of that building
+            get { return camera; }
+            private set { camera = value; OnPropertyChanged(); }
         }
 
         #endregion
@@ -84,10 +116,10 @@ namespace WayFinder
         /// <summary>
         /// Default constructor
         /// </summary>
-        public SceneViewModel(FeatureLayer buildingOutlines)
+        public SceneViewModel()
         {
-            // Set the Building Outlines layer
-            BuildingOutlinesLayer = buildingOutlines;
+            // Initialize the Scene
+            Scene = new Scene();
 
             // Load required data needed
             LoadScene();
@@ -105,43 +137,153 @@ namespace WayFinder
             BuildingOptions = await BuildingOutlinesLayer.FeatureTable.QueryFeaturesAsync(queryParams);
         }
 
-
         #endregion
 
         #region Private Methods
 
         /// <summary>
-        /// The Building Outlines feature layer
+        /// Loads the required data for the scene, adds the layers, and sets the initial viewport
         /// </summary>
-        private FeatureLayer BuildingOutlinesLayer;
-
-        /// <summary>
-        /// The Building Structure feature layer
-        /// </summary>
-        private FeatureLayer BuildingStructureLayer;
-
-        private void LoadScene()
+        private async void LoadScene()
         {
             try
             {
-                // Initialize the scene
-                _scene = new Scene();
+                Scene.Basemap = Basemap.CreateTopographic();
+
+                // Load the required data
+                await LoadBuidlingOutlines();
+                await LoadCameraPositions();
+
+                // Clear the layers from the scene
+                Scene.OperationalLayers.Clear();
 
                 // Add event listener for when the scene is loaded
                 Scene.Loaded += Scene_Loaded;
 
                 // Load the layers into the scene
-                _scene.OperationalLayers.Add(BuildingOutlinesLayer);
+                Scene.OperationalLayers.Add(BuildingOutlinesLayer);
                 //_scene.OperationalLayers.Add(BuildingStructureLayer);
 
                 // Set the view point
-                _scene.InitialViewpoint = new Viewpoint(BuildingOutlinesLayer.FullExtent);
+                Scene.InitialViewpoint = new Viewpoint(BuildingOutlinesLayer.FullExtent);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.ToString());
+            }
+        }
 
-                Scene = _scene;
+        /// <summary>
+        /// Loads the building outlines feature layer and sets up the symbology
+        /// </summary>
+        private async Task LoadBuidlingOutlines()
+        {
+            // Load the Building Outlines from a shapefile
+            // TODO: Figure out why the hell I can't load it from a feature layer
+            var buidlingOutlinesPath = Shapefiles.GetShapefilePath(Shapefiles.BuildingOutlinesShapefile);
+
+            if (buidlingOutlinesPath == string.Empty)
+                throw new Exception("No Building Outlines layer");
+
+            ShapefileFeatureTable shapefile = await ShapefileFeatureTable.OpenAsync(buidlingOutlinesPath);
+
+            // Construct the BuildingOutlinesLayers
+            BuildingOutlinesLayer = new FeatureLayer(shapefile)
+            {
+                // Set rendering mode to dynamic to allow for extrusion
+                RenderingMode = FeatureRenderingMode.Dynamic
+            };
+
+            // Create a new simple line symbol for the building outlines
+            SimpleLineSymbol buildingOutlineLineSymbol = new SimpleLineSymbol(SimpleLineSymbolStyle.Solid, System.Drawing.Color.Tan, 1);
+
+            // Create a new simple fill symbol for the building outlines
+            SimpleFillSymbol buildingOutlineFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid, System.Drawing.Color.Moccasin, buildingOutlineLineSymbol);
+
+            // Create a new simple renderer for the building outlines
+            SimpleRenderer renderer = new SimpleRenderer(buildingOutlineFillSymbol);
+
+            // Get the scene properties from the simple renderer
+            RendererSceneProperties rendererSceneProperties = renderer.SceneProperties;
+
+            // Set extrusion properties for the building outlines layer
+            rendererSceneProperties.ExtrusionMode = ExtrusionMode.BaseHeight;
+            rendererSceneProperties.ExtrusionExpression = "[BHEIGHT]";
+            BuildingOutlinesLayer.Renderer = renderer;
+
+            await BuildingOutlinesLayer.LoadAsync();
+        }
+
+        /// <summary>
+        /// Loads the building camera positions feature layer
+        /// </summary>
+        /// <returns></returns>
+        private async Task LoadCameraPositions()
+        {
+            // Get the path to the camera positions shapefile
+            var cameraPositionsPath = Shapefiles.GetShapefilePath(Shapefiles.CameraPositionsShapefile);
+
+            if (cameraPositionsPath == string.Empty)
+                throw new Exception("No camera positions layer");
+
+            // Load the shapefile
+            ShapefileFeatureTable shapefile = await ShapefileFeatureTable.OpenAsync(cameraPositionsPath);
+
+            // Construct feature later from shapefile
+            CameraPositionsLayer = new FeatureLayer(shapefile);
+
+            // Load the layer 
+            await CameraPositionsLayer.LoadAsync();
+        }
+
+        /// <summary>
+        /// Helper function to query the BuildingOutlines and move the camera to the extent of the building
+        /// </summary>
+        /// <param name="value"></param>
+        /// <returns></returns>
+        private async Task SetCameraPositionToBuilding(string buidlingName)
+        {
+            try
+            {
+                // Escape any single quotations within the building name
+                buidlingName = buidlingName.Replace("'", "''");
+
+                // Set the query parameter to select the building with the same name
+                var query = new QueryParameters()
+                {
+                    WhereClause = string.Format("BNAME = '{0}'", buidlingName)
+                };
+
+                // Query the buildings for the matching name
+                var queryResult = await CameraPositionsLayer.FeatureTable.QueryFeaturesAsync(query);
+
+                // Convert query result to list
+                var featureList = queryResult.ToList();
+
+                if (featureList.Count() != 1)
+                {
+                    // Something went wrong... terribly wrong...
+                    MessageBox.Show(string.Format("{0} features found using query {1}", featureList.Count(), query.WhereClause), "Something happened...");
+                    throw new Exception("IT'S BROKEN");
+                }
+
+                // Get first camera from list
+                var selectedCamera = featureList.First();
+
+                // Get the camera attributes
+                var cameraAttr = selectedCamera.Attributes;
+
+                // Set the private camera to a new camera with the appropriate parameters
+                // This should kick off the CameraAttachedProperty attached property on the SceneView
+                Camera = new Camera((MapPoint)selectedCamera.Geometry, 
+                    (double)cameraAttr["HEADING"], 
+                    (double)cameraAttr["PITCH"], 
+                    (double)cameraAttr["ROLL"]);
+
             }
             catch(Exception ex)
             {
-                MessageBox.Show(ex.ToString());
+                MessageBox.Show(ex.ToString(), "Something went wrong...");
             }
         }
 

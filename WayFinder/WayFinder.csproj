@@ -63,6 +63,8 @@
     </ApplicationDefinition>
     <Compile Include="Animations\MenuAnimations.cs" />
     <Compile Include="Animations\StoryboardHelpers.cs" />
+    <Compile Include="AttachedProperties\BaseAttachedProperty.cs" />
+    <Compile Include="AttachedProperties\SceneViewAttachedProperties.cs" />
     <Compile Include="Controls\Menu\BaseMenu.cs" />
     <Compile Include="Controls\Menu\MenuItemControl.xaml.cs">
       <DependentUpon>MenuItemControl.xaml</DependentUpon>
@@ -73,11 +75,13 @@
     <Compile Include="Controls\Menu\MenuWrapperControl.xaml.cs">
       <DependentUpon>MenuWrapperControl.xaml</DependentUpon>
     </Compile>
-    <Compile Include="DataModels\DataUrls.cs" />
+    <Compile Include="DataModels\Data.cs" />
     <Compile Include="DataModels\MenuItemType.cs" />
     <Compile Include="DataModels\ApplicationMenuType.cs" />
     <Compile Include="Resources\MultiSizeImage.cs" />
     <Compile Include="ValueConverters\BaseValueConverter.cs" />
+    <Compile Include="ValueConverters\CameraToStringConverter.cs" />
+    <Compile Include="ValueConverters\InverseBooleanConverter.cs" />
     <Compile Include="ValueConverters\MenuItemTypeValueConverter.cs" />
     <Compile Include="ValueConverters\FeatureQueryToListConverter.cs" />
     <Compile Include="ValueConverters\MenuTypeValueConverter.cs" />
@@ -158,6 +162,91 @@
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>
     </EmbeddedResource>
+    <None Include="Resources\Shapefiles\Barriers1.cpg" />
+    <None Include="Resources\Shapefiles\Barriers1.dbf" />
+    <None Include="Resources\Shapefiles\Barriers1.prj" />
+    <None Include="Resources\Shapefiles\Barriers1.sbn" />
+    <None Include="Resources\Shapefiles\Barriers1.sbx" />
+    <None Include="Resources\Shapefiles\Barriers1.shp" />
+    <None Include="Resources\Shapefiles\Barriers1.shx" />
+    <None Include="Resources\Shapefiles\BuildingCameraPositions.cpg" />
+    <None Include="Resources\Shapefiles\BuildingCameraPositions.dbf" />
+    <None Include="Resources\Shapefiles\BuildingCameraPositions.prj" />
+    <None Include="Resources\Shapefiles\BuildingCameraPositions.sbn" />
+    <None Include="Resources\Shapefiles\BuildingCameraPositions.sbx" />
+    <None Include="Resources\Shapefiles\BuildingCameraPositions.shp" />
+    <None Include="Resources\Shapefiles\BuildingCameraPositions.shx" />
+    <None Include="Resources\Shapefiles\Endpoints.cpg" />
+    <None Include="Resources\Shapefiles\Endpoints.dbf" />
+    <None Include="Resources\Shapefiles\Endpoints.prj" />
+    <None Include="Resources\Shapefiles\Endpoints.sbn" />
+    <None Include="Resources\Shapefiles\Endpoints.sbx" />
+    <None Include="Resources\Shapefiles\Endpoints.shp" />
+    <None Include="Resources\Shapefiles\Endpoints.shx" />
+    <None Include="Resources\Shapefiles\Outlines.cpg" />
+    <None Include="Resources\Shapefiles\Outlines.dbf" />
+    <None Include="Resources\Shapefiles\Outlines.prj" />
+    <None Include="Resources\Shapefiles\Outlines.sbn" />
+    <None Include="Resources\Shapefiles\Outlines.sbx" />
+    <None Include="Resources\Shapefiles\Outlines.shp" />
+    <None Include="Resources\Shapefiles\Outlines.shx" />
+    <None Include="Resources\Shapefiles\Paths.cpg" />
+    <None Include="Resources\Shapefiles\Paths.dbf" />
+    <None Include="Resources\Shapefiles\Paths.prj" />
+    <None Include="Resources\Shapefiles\Paths.sbn" />
+    <None Include="Resources\Shapefiles\Paths.sbx" />
+    <None Include="Resources\Shapefiles\Paths.shp" />
+    <None Include="Resources\Shapefiles\Paths.shx" />
+    <None Include="Resources\Shapefiles\PolygonBarriers1.cpg" />
+    <None Include="Resources\Shapefiles\PolygonBarriers1.dbf" />
+    <None Include="Resources\Shapefiles\PolygonBarriers1.prj" />
+    <None Include="Resources\Shapefiles\PolygonBarriers1.sbn" />
+    <None Include="Resources\Shapefiles\PolygonBarriers1.sbx" />
+    <None Include="Resources\Shapefiles\PolygonBarriers1.shp" />
+    <None Include="Resources\Shapefiles\PolygonBarriers1.shx" />
+    <None Include="Resources\Shapefiles\PolylineBarriers1.cpg" />
+    <None Include="Resources\Shapefiles\PolylineBarriers1.dbf" />
+    <None Include="Resources\Shapefiles\PolylineBarriers1.prj" />
+    <None Include="Resources\Shapefiles\PolylineBarriers1.sbn" />
+    <None Include="Resources\Shapefiles\PolylineBarriers1.sbx" />
+    <None Include="Resources\Shapefiles\PolylineBarriers1.shp" />
+    <None Include="Resources\Shapefiles\PolylineBarriers1.shx" />
+    <None Include="Resources\Shapefiles\Rooms.cpg" />
+    <None Include="Resources\Shapefiles\Rooms.dbf" />
+    <None Include="Resources\Shapefiles\Rooms.prj" />
+    <None Include="Resources\Shapefiles\Rooms.sbn" />
+    <None Include="Resources\Shapefiles\Rooms.sbx" />
+    <None Include="Resources\Shapefiles\Rooms.shp" />
+    <None Include="Resources\Shapefiles\Rooms.shx" />
+    <None Include="Resources\Shapefiles\Routes1.cpg" />
+    <None Include="Resources\Shapefiles\Routes1.dbf" />
+    <None Include="Resources\Shapefiles\Routes1.prj" />
+    <None Include="Resources\Shapefiles\Routes1.sbn" />
+    <None Include="Resources\Shapefiles\Routes1.sbx" />
+    <None Include="Resources\Shapefiles\Routes1.shp" />
+    <None Include="Resources\Shapefiles\Routes1.shx" />
+    <None Include="Resources\Shapefiles\Stops1.cpg" />
+    <None Include="Resources\Shapefiles\Stops1.dbf" />
+    <None Include="Resources\Shapefiles\Stops1.prj" />
+    <None Include="Resources\Shapefiles\Stops1.sbn" />
+    <None Include="Resources\Shapefiles\Stops1.sbx" />
+    <None Include="Resources\Shapefiles\Stops1.shp" />
+    <None Include="Resources\Shapefiles\Stops1.shx" />
+    <None Include="Resources\Shapefiles\UniversityBoundary.cpg" />
+    <None Include="Resources\Shapefiles\UniversityBoundary.dbf" />
+    <None Include="Resources\Shapefiles\UniversityBoundary.prj" />
+    <None Include="Resources\Shapefiles\UniversityBoundary.sbn" />
+    <None Include="Resources\Shapefiles\UniversityBoundary.sbx" />
+    <None Include="Resources\Shapefiles\UniversityBoundary.shp" />
+    <None Include="Resources\Shapefiles\UniversityBoundary.shx" />
+    <None Include="Resources\Shapefiles\WayFinder_ND_Junctions.cpg" />
+    <None Include="Resources\Shapefiles\WayFinder_ND_Junctions.dbf" />
+    <None Include="Resources\Shapefiles\WayFinder_ND_Junctions.prj" />
+    <None Include="Resources\Shapefiles\WayFinder_ND_Junctions.sbn" />
+    <None Include="Resources\Shapefiles\WayFinder_ND_Junctions.sbx" />
+    <None Include="Resources\Shapefiles\WayFinder_ND_Junctions.shp" />
+    <None Include="Resources\Shapefiles\WayFinder_ND_Junctions.shx" />
+    <None Include="Resources\WayFinderMobileScenePackage.mspk" />
     <Resource Include="Fonts\Font Awesome 5 Free-Regular-400.otf" />
     <Resource Include="Fonts\Font Awesome 5 Free-Solid-900.otf" />
     <None Include="packages.config" />
@@ -172,7 +261,20 @@
   <ItemGroup>
     <Resource Include="Images\uleth_logo.png" />
   </ItemGroup>
-  <ItemGroup />
+  <ItemGroup>
+    <Resource Include="Resources\Shapefiles\Barriers1.shp.xml" />
+    <Resource Include="Resources\Shapefiles\BuildingCameraPositions.shp.xml" />
+    <Resource Include="Resources\Shapefiles\Endpoints.shp.xml" />
+    <Resource Include="Resources\Shapefiles\Outlines.shp.xml" />
+    <Resource Include="Resources\Shapefiles\Paths.shp.xml" />
+    <Resource Include="Resources\Shapefiles\PolygonBarriers1.shp.xml" />
+    <Resource Include="Resources\Shapefiles\PolylineBarriers1.shp.xml" />
+    <Resource Include="Resources\Shapefiles\Rooms.shp.xml" />
+    <Resource Include="Resources\Shapefiles\Routes1.shp.xml" />
+    <Resource Include="Resources\Shapefiles\Stops1.shp.xml" />
+    <Resource Include="Resources\Shapefiles\UniversityBoundary.shp.xml" />
+    <Resource Include="Resources\Shapefiles\WayFinder_ND_Junctions.shp.xml" />
+  </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <Import Project="..\packages\Esri.ArcGISRuntime.WPF.100.8.0\build\net461\Esri.ArcGISRuntime.WPF.targets" Condition="Exists('..\packages\Esri.ArcGISRuntime.WPF.100.8.0\build\net461\Esri.ArcGISRuntime.WPF.targets')" />
   <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
