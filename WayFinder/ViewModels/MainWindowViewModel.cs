@@ -4,6 +4,7 @@ using Esri.ArcGISRuntime.Symbology;
 using Esri.ArcGISRuntime.UI.Controls;
 using System;
 using System.Threading.Tasks;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace WayFinder
@@ -24,6 +25,15 @@ namespace WayFinder
 
         #endregion
 
+        #region Commands
+
+        /// <summary>
+        /// Command to clear the selected buildings
+        /// </summary>
+        public ICommand ClearSelections { get; set; }
+
+        #endregion
+
         #region Constructor
 
         /// <summary>
@@ -32,6 +42,8 @@ namespace WayFinder
         public MainWindowViewModel()
         {
             SceneViewModel = new SceneViewModel();
+
+            ClearSelections = new RelayCommand(() => SceneViewModel.Clear());
         }
 
         #endregion

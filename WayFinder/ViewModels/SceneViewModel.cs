@@ -3,6 +3,7 @@ using Esri.ArcGISRuntime.Geometry;
 using Esri.ArcGISRuntime.Mapping;
 using Esri.ArcGISRuntime.Symbology;
 using Esri.ArcGISRuntime.UI;
+using Esri.ArcGISRuntime.UI.Controls;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -40,6 +41,19 @@ namespace WayFinder
         private string _destinationBuilding { get; set; } = string.Empty;
 
         /// <summary>
+        /// Clears the current settings and returns to original viewpoint
+        /// </summary>
+        internal void Clear()
+        {
+            // Reset the selected buildings
+            _startingBuilding = string.Empty;
+            _destinationBuilding = string.Empty;
+
+            // Set the camera back to the original location
+            Camera = defaultCamera;
+        }
+
+        /// <summary>
         /// List of all buildings in the BuildingOutlines layer
         /// </summary>
         private FeatureQueryResult _buildingOptions { get; set; }
@@ -60,12 +74,19 @@ namespace WayFinder
         private FeatureLayer _buildingOutlinesLayer { get; set; }
 
         /// <summary>
-        /// Feature layer for the camera positions for each building, used when setting the camera within the <see cref="SetCameraPositionToBuilding(string)"/> method
+        /// DEPRECIATED??? Leaving here for now
+        /// Feature layer for the camera positions for each building, used when setting the 
+        /// camera within the <see cref="SetCameraPositionToBuilding(string)"/> method
         /// </summary>
         private FeatureLayer _cameraPositionsLayer { get; set; }
 
         /// <summary>
-        /// Private variable for the envelope that contains the start and destination buildings
+        /// The rooms feature layer
+        /// </summary>
+        private FeatureLayer _roomsLayer { get; set; }
+
+        /// <summary>
+        /// The envelope that contains the start and destination buildings
         /// </summary>
         private Envelope _envelope { get; set; }
 
@@ -73,6 +94,16 @@ namespace WayFinder
         /// The straight line path between the start and destination buildings
         /// </summary>
         private LineSegment _lineSegment { get; set; }
+
+        /// <summary>
+        /// Any graphics to be displayed on the scene
+        /// </summary>
+        private GraphicsOverlay _graphicsOverlay { get; set; }
+
+        /// <summary>
+        /// Surface to get elevation properties from
+        /// </summary>
+        private Surface _baseSurface { get; set; }
 
         #endregion
 
@@ -164,6 +195,15 @@ namespace WayFinder
             set { _lineSegment = value; }
         }
 
+        /// <summary>
+        /// Public getter/setter for any graphics to be displayed on the map
+        /// </summary>
+        public GraphicsOverlay GraphicsOverlay
+        {
+            get { return _graphicsOverlay; }
+            set { _graphicsOverlay = value; }
+        }
+
         #endregion
 
         #region Constructor
@@ -203,11 +243,15 @@ namespace WayFinder
         {
             try
             {
-                Scene.Basemap = Basemap.CreateTopographic();
+                // Initialize the new graphics
+                //GraphicsOverlay = new GraphicsOverlay();
+
+                // Set the base map
+                //Scene.Basemap = Basemap.CreateTopographic();
 
                 // Load the required data
                 await LoadBuidlingOutlines();
-                await LoadCameraPositions();
+                await LoadRooms();
 
                 // Clear the layers from the scene
                 Scene.OperationalLayers.Clear();
@@ -215,9 +259,15 @@ namespace WayFinder
                 // Add event listener for when the scene is loaded
                 Scene.Loaded += Scene_Loaded;
 
+                _baseSurface = new Surface();
+                _baseSurface.ElevationSources.Add(new ArcGISTiledElevationSource(new Uri(DataUrls.ElevationSource)));
+
+                // Add elevationSource to BaseSurface's ElevationSources
+                Scene.BaseSurface = _baseSurface;
+
                 // Load the layers into the scene
-                Scene.OperationalLayers.Add(_buildingOutlinesLayer);
-                //_scene.OperationalLayers.Add(BuildingStructureLayer);
+                //Scene.OperationalLayers.Add(_buildingOutlinesLayer);
+                Scene.OperationalLayers.Add(_roomsLayer);
 
                 // Set the view point
                 Scene.InitialViewpoint = new Viewpoint(_buildingOutlinesLayer.FullExtent);
@@ -233,21 +283,10 @@ namespace WayFinder
         /// </summary>
         private async Task LoadBuidlingOutlines()
         {
-            // Load the Building Outlines from a shapefile
-            // TODO: Figure out why the hell I can't load it from a feature layer
-            var buidlingOutlinesPath = Shapefiles.GetShapefilePath(Shapefiles.BuildingOutlinesShapefile);
+            // Load the buildings layer from the shapefile
+            _buildingOutlinesLayer = await LoadFeatureLayer(Shapefiles.BuildingOutlinesShapefile);
 
-            if (buidlingOutlinesPath == string.Empty)
-                throw new Exception("No Building Outlines layer");
-
-            ShapefileFeatureTable shapefile = await ShapefileFeatureTable.OpenAsync(buidlingOutlinesPath);
-
-            // Construct the BuildingOutlinesLayers
-            _buildingOutlinesLayer = new FeatureLayer(shapefile)
-            {
-                // Set rendering mode to dynamic to allow for extrusion
-                RenderingMode = FeatureRenderingMode.Dynamic
-            };
+            _buildingOutlinesLayer.RenderingMode = FeatureRenderingMode.Dynamic;
 
             // Create a new simple line symbol for the building outlines
             SimpleLineSymbol buildingOutlineLineSymbol = new SimpleLineSymbol(SimpleLineSymbolStyle.Solid, System.Drawing.Color.Tan, 1);
@@ -270,25 +309,40 @@ namespace WayFinder
         }
 
         /// <summary>
-        /// Loads the building camera positions feature layer
+        /// Loads the rooms feature layer from the shapefil and set the symbology
         /// </summary>
         /// <returns></returns>
-        private async Task LoadCameraPositions()
+        private async Task LoadRooms()
         {
-            // Get the path to the camera positions shapefile
-            var cameraPositionsPath = Shapefiles.GetShapefilePath(Shapefiles.CameraPositionsShapefile);
+            _roomsLayer = await LoadFeatureLayer(Shapefiles.RoomsShapefile);
 
-            if (cameraPositionsPath == string.Empty)
-                throw new Exception("No camera positions layer");
+            _roomsLayer.SceneProperties.SurfacePlacement = SurfacePlacement.Absolute;
+        }
+
+        /// <summary>
+        /// Load a feature layer from a shapefile path
+        /// </summary>
+        /// <param name="filename">Name of the shapefile (including the .shp extension)</param>
+        /// <param name="layer">Feature layer to load this shapefile into</param>
+        /// <returns></returns>
+        private async Task<FeatureLayer> LoadFeatureLayer(string filename)
+        {
+            // Get the full path
+            var shapefilePath = Shapefiles.GetShapefilePath(filename);
+
+            if (shapefilePath == string.Empty)
+                throw new Exception("No shapefile provided for " + filename);
 
             // Load the shapefile
-            ShapefileFeatureTable shapefile = await ShapefileFeatureTable.OpenAsync(cameraPositionsPath);
+            ShapefileFeatureTable shapefile = await ShapefileFeatureTable.OpenAsync(shapefilePath);
 
-            // Construct feature later from shapefile
-            _cameraPositionsLayer = new FeatureLayer(shapefile);
+            // Construct feature layer from shapefile
+            var layer = new FeatureLayer(shapefile);
 
-            // Load the layer 
-            await _cameraPositionsLayer.LoadAsync();
+            // Load the layers
+            await layer.LoadAsync();
+
+            return layer;
         }
 
         /// <summary>
@@ -318,7 +372,7 @@ namespace WayFinder
         /// </summary>
         /// <param name="features">Input features</param>
         /// <returns></returns>
-        private Envelope GetSelectionEnvelope(IEnumerable<Feature> features)
+        private async Task<Envelope> GetSelectionEnvelope(IEnumerable<Feature> features)
         {
             if (features.Count() == 0)
                 throw new Exception("No input futres to generate envelope");
@@ -331,6 +385,10 @@ namespace WayFinder
 
             // Expand it by 1.3 to fit within the window
             envelopeBuilder.Expand(1.3);
+
+            // Set the vertical coordinates for the envelope
+            var centerPointElevation = await _baseSurface.GetElevationAsync(envelopeBuilder.Center);
+            envelopeBuilder.SetZ(centerPointElevation, centerPointElevation);
 
             return envelopeBuilder.Extent;
         }
@@ -377,7 +435,7 @@ namespace WayFinder
                 return;
 
             // Calculate envelope of features
-            Envelope envelope = GetSelectionEnvelope(features);
+            Envelope envelope = await GetSelectionEnvelope(features);
 
             Envelope = envelope;
         }
@@ -385,3 +443,4 @@ namespace WayFinder
         #endregion
     }
 }
+

@@ -42,11 +42,12 @@
 
 
             <esri:SceneView
-                local:CameraAttachedProperty.Value="{Binding SceneViewModel.Camera}"
                 Scene="{Binding SceneViewModel.Scene}"
                 x:Name="MainSceneView"
+                local:CameraAttachedProperty.Value="{Binding SceneViewModel.Camera}"
                 local:SceneEnvelopeProperty.Value="{Binding SceneViewModel.Envelope}"
                 local:SceneLineSegmentProperty.Value="{Binding SceneViewModel.LineSegment}"
+                local:SceneGraphicsOverlayProperty.Value="{Binding SceneViewModel.GraphicsOverlay}"
                 Grid.Row="0" Grid.ColumnSpan="2" />
 
             <Border Padding="16"
