@@ -2,7 +2,10 @@
 using Esri.ArcGISRuntime.Geometry;
 using Esri.ArcGISRuntime.Mapping;
 using Esri.ArcGISRuntime.Symbology;
+using Esri.ArcGISRuntime.UI;
 using System;
+using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -19,22 +22,27 @@ namespace WayFinder
         /// <summary>
         /// Private variable which will be set when an operation is being perform as to not do things multiple times
         /// </summary>
-        private bool busy { get; set; } = false;
+        private bool _busy { get; set; } = false;
 
         /// <summary>
         /// Private scene variable
         /// </summary>
-        private Scene scene { get; set; }
+        private Scene _scene { get; set; }
 
         /// <summary>
-        /// Currently selected building
+        /// The finishing building
         /// </summary>
-        private string selectedBuilding { get; set; } = "";
+        private string _startingBuilding { get; set; } = string.Empty;
+
+        /// <summary>
+        /// The ending building
+        /// </summary>
+        private string _destinationBuilding { get; set; } = string.Empty;
 
         /// <summary>
         /// List of all buildings in the BuildingOutlines layer
         /// </summary>
-        private FeatureQueryResult buidlingOptions { get; set; }
+        private FeatureQueryResult _buildingOptions { get; set; }
 
         /// <summary>
         /// Default camera position for when the application first loads
@@ -49,12 +57,22 @@ namespace WayFinder
         /// <summary>
         /// The Building Outlines feature layer
         /// </summary>
-        private FeatureLayer BuildingOutlinesLayer { get; set; }
+        private FeatureLayer _buildingOutlinesLayer { get; set; }
 
         /// <summary>
         /// Feature layer for the camera positions for each building, used when setting the camera within the <see cref="SetCameraPositionToBuilding(string)"/> method
         /// </summary>
-        private FeatureLayer CameraPositionsLayer { get; set; }
+        private FeatureLayer _cameraPositionsLayer { get; set; }
+
+        /// <summary>
+        /// Private variable for the envelope that contains the start and destination buildings
+        /// </summary>
+        private Envelope _envelope { get; set; }
+
+        /// <summary>
+        /// The straight line path between the start and destination buildings
+        /// </summary>
+        private LineSegment _lineSegment { get; set; }
 
         #endregion
 
@@ -65,29 +83,48 @@ namespace WayFinder
         /// </summary>
         public bool Busy
         {
-            get { return busy; }
-            private set { busy = value; }
-        }
-
-        public Scene Scene
-        {
-            get { return scene; }
-            set { scene = value; OnPropertyChanged(); }
+            get { return _busy; }
+            private set { _busy = value; }
         }
 
         /// <summary>
-        /// Public getter/setter for the selected building combo box
+        /// Public getter/setter for the scene
         /// </summary>
-        public string SelectedBuilding
+        public Scene Scene
         {
-            get { return selectedBuilding; }
+            get { return _scene; }
+            set { _scene = value; }
+        }
+
+        /// <summary>
+        /// Public getter/setter for the selected starting building combo box
+        /// </summary>
+        public string SelectedStartedBuilding
+        {
+            get { return _startingBuilding; }
             set
             {
-                // Set the scene extent to the selected value
-                SetCameraPositionToBuilding(value);
-
                 // Set the value of the combo box
-                selectedBuilding = value;
+                _startingBuilding = value;
+
+                // Refresh the envelope with the new settings
+                SetViewpointElements();
+            }
+        }
+
+        /// <summary>
+        /// Public gette/setter for the selected destination building combo box
+        /// </summary>
+        public string SelectedDestinationBuilding
+        {
+            get { return _destinationBuilding; }
+            set
+            {
+                // Set the value of the combo box
+                _destinationBuilding = value;
+
+                // Refresh the envelope with the new settings
+                SetViewpointElements();
             }
         }
 
@@ -96,8 +133,8 @@ namespace WayFinder
         /// </summary>
         public FeatureQueryResult BuildingOptions
         {
-            get { return buidlingOptions; }
-            set { buidlingOptions = value; OnPropertyChanged(); }
+            get { return _buildingOptions; }
+            set { _buildingOptions = value; }
         }
 
         /// <summary>
@@ -106,7 +143,25 @@ namespace WayFinder
         public Camera Camera
         {
             get { return camera; }
-            private set { camera = value; OnPropertyChanged(); }
+            private set { camera = value; }
+        }
+
+        /// <summary>
+        /// Public getter/setter for the envelope that contains the start and destination buildings
+        /// </summary>
+        public Envelope Envelope
+        {
+            get { return _envelope; }
+            set { _envelope = value; }
+        }
+
+        /// <summary>
+        /// Public getter/setter for the line segment connecting the start and destination points
+        /// </summary>
+        public LineSegment LineSegment
+        {
+            get { return _lineSegment; }
+            set { _lineSegment = value; }
         }
 
         #endregion
@@ -134,7 +189,7 @@ namespace WayFinder
         {
             // Set the building options 
             var queryParams = new QueryParameters();
-            BuildingOptions = await BuildingOutlinesLayer.FeatureTable.QueryFeaturesAsync(queryParams);
+            BuildingOptions = await _buildingOutlinesLayer.FeatureTable.QueryFeaturesAsync(queryParams);
         }
 
         #endregion
@@ -161,11 +216,11 @@ namespace WayFinder
                 Scene.Loaded += Scene_Loaded;
 
                 // Load the layers into the scene
-                Scene.OperationalLayers.Add(BuildingOutlinesLayer);
+                Scene.OperationalLayers.Add(_buildingOutlinesLayer);
                 //_scene.OperationalLayers.Add(BuildingStructureLayer);
 
                 // Set the view point
-                Scene.InitialViewpoint = new Viewpoint(BuildingOutlinesLayer.FullExtent);
+                Scene.InitialViewpoint = new Viewpoint(_buildingOutlinesLayer.FullExtent);
             }
             catch (Exception ex)
             {
@@ -188,7 +243,7 @@ namespace WayFinder
             ShapefileFeatureTable shapefile = await ShapefileFeatureTable.OpenAsync(buidlingOutlinesPath);
 
             // Construct the BuildingOutlinesLayers
-            BuildingOutlinesLayer = new FeatureLayer(shapefile)
+            _buildingOutlinesLayer = new FeatureLayer(shapefile)
             {
                 // Set rendering mode to dynamic to allow for extrusion
                 RenderingMode = FeatureRenderingMode.Dynamic
@@ -209,9 +264,9 @@ namespace WayFinder
             // Set extrusion properties for the building outlines layer
             rendererSceneProperties.ExtrusionMode = ExtrusionMode.BaseHeight;
             rendererSceneProperties.ExtrusionExpression = "[BHEIGHT]";
-            BuildingOutlinesLayer.Renderer = renderer;
+            _buildingOutlinesLayer.Renderer = renderer;
 
-            await BuildingOutlinesLayer.LoadAsync();
+            await _buildingOutlinesLayer.LoadAsync();
         }
 
         /// <summary>
@@ -230,61 +285,101 @@ namespace WayFinder
             ShapefileFeatureTable shapefile = await ShapefileFeatureTable.OpenAsync(cameraPositionsPath);
 
             // Construct feature later from shapefile
-            CameraPositionsLayer = new FeatureLayer(shapefile);
+            _cameraPositionsLayer = new FeatureLayer(shapefile);
 
             // Load the layer 
-            await CameraPositionsLayer.LoadAsync();
+            await _cameraPositionsLayer.LoadAsync();
         }
 
         /// <summary>
-        /// Helper function to query the BuildingOutlines and move the camera to the extent of the building
+        /// Return a query of the buildings layer based on the building name
         /// </summary>
-        /// <param name="value"></param>
+        /// <param name="buildingName">Name of the building</param>
         /// <returns></returns>
-        private async Task SetCameraPositionToBuilding(string buidlingName)
+        private async Task<List<Feature>> QueryBuildingOutlines(string buildingName)
         {
-            try
+            // Escape any single quotations within the building name
+            buildingName = buildingName.Replace("'", "''");
+
+            // Set the query parameter to select the building with the same name
+            var query = new QueryParameters()
             {
-                // Escape any single quotations within the building name
-                buidlingName = buidlingName.Replace("'", "''");
+                WhereClause = string.Format("BNAME = '{0}'", buildingName)
+            };
 
-                // Set the query parameter to select the building with the same name
-                var query = new QueryParameters()
-                {
-                    WhereClause = string.Format("BNAME = '{0}'", buidlingName)
-                };
+            // Query the buildings for the matching name
+            var queryResult = await _buildingOutlinesLayer.FeatureTable.QueryFeaturesAsync(query);
 
-                // Query the buildings for the matching name
-                var queryResult = await CameraPositionsLayer.FeatureTable.QueryFeaturesAsync(query);
+            return queryResult.ToList();
+        }
 
-                // Convert query result to list
-                var featureList = queryResult.ToList();
+        /// <summary>
+        /// Create an envelope of all features and expand it by 1.5 times
+        /// </summary>
+        /// <param name="features">Input features</param>
+        /// <returns></returns>
+        private Envelope GetSelectionEnvelope(IEnumerable<Feature> features)
+        {
+            if (features.Count() == 0)
+                throw new Exception("No input futres to generate envelope");
 
-                if (featureList.Count() != 1)
-                {
-                    // Something went wrong... terribly wrong...
-                    MessageBox.Show(string.Format("{0} features found using query {1}", featureList.Count(), query.WhereClause), "Something happened...");
-                    throw new Exception("IT'S BROKEN");
-                }
+            // Create the envelope builder
+            EnvelopeBuilder envelopeBuilder = new EnvelopeBuilder(features.First().Geometry.SpatialReference);
 
-                // Get first camera from list
-                var selectedCamera = featureList.First();
+            // Iterate through input features and add their extent to the envelope builder
+            features.ToList().ForEach(feature => envelopeBuilder.UnionOf(feature.Geometry.Extent));
 
-                // Get the camera attributes
-                var cameraAttr = selectedCamera.Attributes;
+            // Expand it by 1.3 to fit within the window
+            envelopeBuilder.Expand(1.3);
 
-                // Set the private camera to a new camera with the appropriate parameters
-                // This should kick off the CameraAttachedProperty attached property on the SceneView
-                Camera = new Camera((MapPoint)selectedCamera.Geometry, 
-                    (double)cameraAttr["HEADING"], 
-                    (double)cameraAttr["PITCH"], 
-                    (double)cameraAttr["ROLL"]);
+            return envelopeBuilder.Extent;
+        }
 
-            }
-            catch(Exception ex)
+        /// <summary>
+        /// Sets the relvant properties for the SceneView Viewpoint
+        /// If both start and destination building are set, compute the line segment between them
+        /// Else, compute the envelope of the property that was just set
+        /// </summary>
+        /// <returns></returns>
+        private async Task SetViewpointElements()
+        {
+            // Initialize envelope features
+            IEnumerable<Feature> features = new List<Feature>();
+
+            // Get starting features
+            IEnumerable<Feature> startingFeatures = await QueryBuildingOutlines(_startingBuilding);
+
+            // Get destination features
+            IEnumerable<Feature> destinationFeatures = await QueryBuildingOutlines(_destinationBuilding);
+
+            /** Will work on this later, maybe implement a solution that finds the longest lines between
+             * vertices of a convex hull
+            // If both points are set, we only want the line connecting them
+            if (startingFeatures.Count() >= 1 && destinationFeatures.Count() >= 1)
             {
-                MessageBox.Show(ex.ToString(), "Something went wrong...");
+                // Get the centers of the selected features
+                MapPoint startPoint = startingFeatures.First().Geometry.Extent?.GetCenter();
+                MapPoint endPoint = destinationFeatures.First().Geometry.Extent?.GetCenter();
+
+                // Create the line segment connecting them, and then return
+                LineSegment line = new LineSegment(startPoint, endPoint);
+                LineSegment = line;
+                return;
             }
+            */
+
+            // Add starting and destination features to list
+            features = features.Concat(startingFeatures);
+            features = features.Concat(destinationFeatures);
+
+            // If there are no features, something went wrong, so we return
+            if (features.Count() == 0)
+                return;
+
+            // Calculate envelope of features
+            Envelope envelope = GetSelectionEnvelope(features);
+
+            Envelope = envelope;
         }
 
         #endregion

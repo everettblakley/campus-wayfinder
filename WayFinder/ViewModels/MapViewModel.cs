@@ -32,7 +32,7 @@ namespace WayFinder
         public Map Map
         {
             get { return _map; }
-            set { _map = value; OnPropertyChanged(); }
+            set { _map = value; }
         }
 
         /// <summary>

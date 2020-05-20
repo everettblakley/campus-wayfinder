@@ -14,69 +14,50 @@
 
     <Grid>
         <!-- Menu -->
-        <Grid Panel.ZIndex="1"
-              VerticalAlignment="Top"
-              HorizontalAlignment="Left">
+        <local:MenuWrapperControl VerticalAlignment="Top"
+                                  HorizontalAlignment="Left"
+                                  Panel.ZIndex="1">
+            <StackPanel>
+                <TextBlock Text="Select a starting building" />
+                <ComboBox DataContext="{Binding SceneViewModel}"
+                          ItemsSource="{Binding BuildingOptions, Converter={local:FeatureQueryToListConverter}, ConverterParameter=BNAME}"
+                          SelectedValue="{Binding SelectedStartedBuilding}" 
+                          IsEnabled="{Binding MainSceneView.IsNavigating, Converter={local:InverseBooleanConverter}}" />
 
+                <TextBlock Text="Select a destination building" />
+                <ComboBox DataContext="{Binding SceneViewModel}"
+                          ItemsSource="{Binding BuildingOptions, Converter={local:FeatureQueryToListConverter}, ConverterParameter=BNAME}"
+                          SelectedValue="{Binding SelectedDestinationBuilding}" 
+                          IsEnabled="{Binding Busy, Converter={local:InverseBooleanConverter}}" />
+            </StackPanel>
 
-            <Border Background="{StaticResource BackgroundPrimaryBrush}"
-                Grid.Column="0"
-                Padding="16"
-                CornerRadius="0 0 24 0">
-
-                <StackPanel>
-                    <!-- Static menu header -->
-                    <StackPanel Orientation="Horizontal" >
-                        <Image Source="/Images/uleth_logo.png" 
-                           VerticalAlignment="Center"
-                           Width="Auto" Height="50"
-                           Margin="16 0"/>
-
-                        <TextBlock Text="Campus WayFinder" 
-                               FontSize="{StaticResource FontSizeLarge}"
-                               Foreground="{StaticResource ForegroundLightBrush}"
-                               VerticalAlignment="Center"/>
-                    </StackPanel>
-
-                    <!-- Menu content -->
-                    <Border Padding="16"
-                            MaxWidth="300">
-                        <StackPanel>
-                            <!-- Building selector -->
-                            <TextBlock Text="Select a building" />
-                            <ComboBox DataContext="{Binding SceneViewModel}"
-                                      ItemsSource="{Binding BuildingOptions, Converter={local:FeatureQueryToListConverter}, ConverterParameter=BNAME}"
-                                      SelectedValue="{Binding SelectedBuilding}" 
-                                      IsEnabled="{Binding Busy, Converter={local:InverseBooleanConverter}}"/>
-
-                            
-                        </StackPanel>
-                    </Border>
-
-                </StackPanel>
-            </Border>
-        </Grid>
+        </local:MenuWrapperControl>
 
         <!-- Maps -->
         <Grid>
-            
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="237*"/>
+                <ColumnDefinition Width="1675*"/>
+            </Grid.ColumnDefinitions>
+
 
             <esri:SceneView
                 local:CameraAttachedProperty.Value="{Binding SceneViewModel.Camera}"
                 Scene="{Binding SceneViewModel.Scene}"
-                x:Name="MainSceneView" 
-                Grid.Row="0" />
+                x:Name="MainSceneView"
+                local:SceneEnvelopeProperty.Value="{Binding SceneViewModel.Envelope}"
+                local:SceneLineSegmentProperty.Value="{Binding SceneViewModel.LineSegment}"
+                Grid.Row="0" Grid.ColumnSpan="2" />
 
             <Border Padding="16"
-                    Grid.Row="1"
                     Background="White"
                     Opacity="0.5"
                     HorizontalAlignment="Left"
-                    VerticalAlignment="Bottom">
+                    VerticalAlignment="Bottom" Grid.ColumnSpan="2">
                 <TextBlock 
-                                TextWrapping="Wrap"
-                                Foreground="{StaticResource ForegroundVeryDarkBrush}"
-                                Text="{Binding Path=Camera, ElementName=MainSceneView, Converter={local:CameraToStringConverter}}" />
+                    TextWrapping="Wrap"
+                    Foreground="{StaticResource ForegroundVeryDarkBrush}"
+                    Text="{Binding Path=Camera, ElementName=MainSceneView, Converter={local:CameraToStringConverter}}" />
             </Border>
         </Grid>
     </Grid>

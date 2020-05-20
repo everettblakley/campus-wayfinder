@@ -6,50 +6,48 @@
              xmlns:local="clr-namespace:WayFinder"
              mc:Ignorable="d" 
              d:DataContext="{x:Static local:MenuDesignModel.Instance}">
-    <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
+
+    <local:BaseMenu.Template>
+        <ControlTemplate TargetType="UserControl">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
 
 
-        <Border Background="{StaticResource BackgroundPrimaryBrush}"
+                <Border Background="{StaticResource BackgroundPrimaryBrush}"
                 Grid.Column="0"
                 Padding="16"
                 CornerRadius="0 0 24 0">
 
-            <StackPanel>
-                <!-- Static menu header -->
-                <StackPanel Orientation="Horizontal" >
-                    <Image Source="/Images/uleth_logo.png" 
+                    <StackPanel>
+                        <!-- Static menu header -->
+                        <StackPanel Orientation="Horizontal" >
+                            <Image Source="/Images/uleth_logo.png" 
                            VerticalAlignment="Center"
                            Width="Auto" Height="50"
                            Margin="16 0"/>
 
-                    <TextBlock Text="Campus WayFinder" 
+                            <TextBlock Text="Campus WayFinder" 
                                FontSize="{StaticResource FontSizeLarge}"
                                Foreground="{StaticResource ForegroundLightBrush}"
                                VerticalAlignment="Center"/>
-                </StackPanel>
+                        </StackPanel>
 
-                <!-- TODO: change this to a ContentControl bound to MainWindowViewModel.CurrentMenu -->
-                <!-- TODO: dynamically load menu content -->
-                <!-- local:MainMenuControl /-->
-                
-                <!-- Menu content -->
+                        <!-- TODO: change this to a ContentControl bound to MainWindowViewModel.CurrentMenu -->
+                        <!-- TODO: dynamically load menu content -->
+                        <!-- local:MainMenuControl /-->
 
-                <Border Padding="16">
-                    <StackPanel>
-                        <Label Content="Select building" />
-                        <ComboBox x:Name="Buildings" />
+                        <!-- Menu content -->
+
+                        <ContentPresenter />
+
                     </StackPanel>
                 </Border>
 
-            </StackPanel>
-        </Border>
-
-        <!-- TODO: Implement collapsing menu -->
-        <!-- 
+                <!-- TODO: Implement collapsing menu -->
+                <!-- 
         <Button Grid.Column="1"
                 VerticalAlignment="Top"
                 HorizontalAlignment="Right"
@@ -76,5 +74,8 @@
         </Button>
         -->
 
-    </Grid>
+            </Grid>
+
+        </ControlTemplate>
+    </local:BaseMenu.Template>
 </local:BaseMenu>
