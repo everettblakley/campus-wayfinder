@@ -3,7 +3,7 @@
                     xmlns:local="clr-namespace:WayFinder">
 
     <Style TargetType="{x:Type TextBlock}" x:Key="MenuText">
-        <Setter Property="FontSize" Value="30"/>
+        <Setter Property="FontSize" Value="{StaticResource FontSizeRegular}"/>
         <Setter Property="Foreground" Value="{StaticResource ForegroundLightBrush}" />
     </Style>
     

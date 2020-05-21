@@ -17,18 +17,31 @@
         <local:MenuWrapperControl VerticalAlignment="Top"
                                   HorizontalAlignment="Left"
                                   Panel.ZIndex="1">
-            <StackPanel>
-                <TextBlock Text="Select a starting building" />
-                <ComboBox DataContext="{Binding SceneViewModel}"
-                          ItemsSource="{Binding BuildingOptions, Converter={local:FeatureQueryToListConverter}, ConverterParameter=BNAME}"
+            <StackPanel DataContext="{Binding SceneViewModel}">
+                <TextBlock Text="Select a starting building" Style="{StaticResource MenuText}"/>
+                <ComboBox ItemsSource="{Binding BuildingOptions, Converter={local:FeatureQueryToListConverter}, ConverterParameter=BNAME}"
                           SelectedValue="{Binding SelectedStartedBuilding}" 
-                          IsEnabled="{Binding MainSceneView.IsNavigating, Converter={local:InverseBooleanConverter}}" />
+                          IsEnabled="{Binding Busy, Converter={local:InverseBooleanConverter}}"/>
 
-                <TextBlock Text="Select a destination building" />
-                <ComboBox DataContext="{Binding SceneViewModel}"
-                          ItemsSource="{Binding BuildingOptions, Converter={local:FeatureQueryToListConverter}, ConverterParameter=BNAME}"
+                <TextBlock Text="Select a starting room" Style="{StaticResource MenuText}"/>
+                <ComboBox ItemsSource="{Binding BuildingOptions, Converter={local:FeatureQueryToListConverter}, ConverterParameter=BNAME}"
+                          SelectedValue="{Binding SelectedStartedBuilding}" 
+                          IsEnabled="{Binding SelectedStartedBuilding, Converter={local:ValueToEnabledConverter}}" />
+
+                <Border BorderBrush="{StaticResource BackgroundSecondaryBrush}"
+                        BorderThickness="0 1"
+                        Margin="0 8"/>
+
+                <TextBlock Text="Select a destination building" Style="{StaticResource MenuText}"/>
+                <ComboBox ItemsSource="{Binding BuildingOptions, Converter={local:FeatureQueryToListConverter}, ConverterParameter=BNAME}"
+                          SelectedValue="{Binding SelectedDestinationBuilding}" />
+
+                <TextBlock Text="Select a destination room" Style="{StaticResource MenuText}"/>
+                <ComboBox ItemsSource="{Binding BuildingOptions, Converter={local:FeatureQueryToListConverter}, ConverterParameter=BNAME}"
                           SelectedValue="{Binding SelectedDestinationBuilding}" 
-                          IsEnabled="{Binding Busy, Converter={local:InverseBooleanConverter}}" />
+                          IsEnabled="{Binding SelectedDestinationBuilding, Converter={local:ValueToEnabledConverter}}" />
+
+                <Button Content="Clear" Command="{Binding ResetCommand}" Margin="16"/>
             </StackPanel>
 
         </local:MenuWrapperControl>
@@ -44,6 +57,7 @@
             <esri:SceneView
                 Scene="{Binding SceneViewModel.Scene}"
                 x:Name="MainSceneView"
+                GeoViewTapped="SceneViewTapped"
                 local:CameraAttachedProperty.Value="{Binding SceneViewModel.Camera}"
                 local:SceneEnvelopeProperty.Value="{Binding SceneViewModel.Envelope}"
                 local:SceneLineSegmentProperty.Value="{Binding SceneViewModel.LineSegment}"

@@ -30,7 +30,7 @@ namespace WayFinder
         /// <summary>
         /// Command to clear the selected buildings
         /// </summary>
-        public ICommand ClearSelections { get; set; }
+        public ICommand ResetCommand { get; set; }
 
         #endregion
 
@@ -43,7 +43,7 @@ namespace WayFinder
         {
             SceneViewModel = new SceneViewModel();
 
-            ClearSelections = new RelayCommand(() => SceneViewModel.Clear());
+            ResetCommand = new RelayCommand(() => SceneViewModel.Reset());
         }
 
         #endregion

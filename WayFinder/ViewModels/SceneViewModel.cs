@@ -10,6 +10,7 @@ using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Threading;
 
 namespace WayFinder
 {
@@ -43,14 +44,11 @@ namespace WayFinder
         /// <summary>
         /// Clears the current settings and returns to original viewpoint
         /// </summary>
-        internal void Clear()
+        internal void Reset()
         {
             // Reset the selected buildings
             _startingBuilding = string.Empty;
             _destinationBuilding = string.Empty;
-
-            // Set the camera back to the original location
-            Camera = defaultCamera;
         }
 
         /// <summary>
@@ -61,12 +59,12 @@ namespace WayFinder
         /// <summary>
         /// Default camera position for when the application first loads
         /// </summary>
-        private readonly static Camera defaultCamera = new Camera(new MapPoint(-112.8523, 49.6758, 421.0894), 274.3300, 61.9103, 0);
+        private readonly static Camera defaultCamera = new Camera(new MapPoint(-112.8523, 49.6758, 1222.2906), 274.3300, 70.0749, 0);
 
         /// <summary>
         /// Private camera variable
         /// </summary>
-        private Camera camera { get; set; } = defaultCamera;
+        private Camera _camera { get; set; } = defaultCamera;
 
         /// <summary>
         /// The Building Outlines feature layer
@@ -105,6 +103,11 @@ namespace WayFinder
         /// </summary>
         private Surface _baseSurface { get; set; }
 
+        /// <summary>
+        /// Private variable to store a collection of selected buildings, which will be used for symbology
+        /// </summary>
+        private IEnumerable<Feature> _selectedBuildings { get; set; }
+
         #endregion
 
         #region Public Properties
@@ -128,6 +131,11 @@ namespace WayFinder
         }
 
         /// <summary>
+        /// Public getter for the Building outlines layer
+        /// </summary>
+        public FeatureLayer BuildingOutlinesLayer => _buildingOutlinesLayer;
+
+        /// <summary>
         /// Public getter/setter for the selected starting building combo box
         /// </summary>
         public string SelectedStartedBuilding
@@ -139,7 +147,7 @@ namespace WayFinder
                 _startingBuilding = value;
 
                 // Refresh the envelope with the new settings
-                SetViewpointElements();
+                Dispatcher.CurrentDispatcher.InvokeAsync(async () => await SetViewpointElements());
             }
         }
 
@@ -155,7 +163,7 @@ namespace WayFinder
                 _destinationBuilding = value;
 
                 // Refresh the envelope with the new settings
-                SetViewpointElements();
+                Dispatcher.CurrentDispatcher.InvokeAsync(async () => await SetViewpointElements());
             }
         }
 
@@ -173,8 +181,8 @@ namespace WayFinder
         /// </summary>
         public Camera Camera
         {
-            get { return camera; }
-            private set { camera = value; }
+            get { return _camera; }
+            private set { _camera = value; }
         }
 
         /// <summary>
@@ -220,6 +228,10 @@ namespace WayFinder
             LoadScene();
         }
 
+        #endregion
+
+        #region Private Methods
+
         /// <summary>
         /// Event listener for when the Building Outlines are done loading
         /// </summary>
@@ -231,10 +243,6 @@ namespace WayFinder
             var queryParams = new QueryParameters();
             BuildingOptions = await _buildingOutlinesLayer.FeatureTable.QueryFeaturesAsync(queryParams);
         }
-
-        #endregion
-
-        #region Private Methods
 
         /// <summary>
         /// Loads the required data for the scene, adds the layers, and sets the initial viewport
@@ -266,7 +274,7 @@ namespace WayFinder
                 Scene.BaseSurface = _baseSurface;
 
                 // Load the layers into the scene
-                //Scene.OperationalLayers.Add(_buildingOutlinesLayer);
+                Scene.OperationalLayers.Add(_buildingOutlinesLayer);
                 Scene.OperationalLayers.Add(_roomsLayer);
 
                 // Set the view point
@@ -289,10 +297,10 @@ namespace WayFinder
             _buildingOutlinesLayer.RenderingMode = FeatureRenderingMode.Dynamic;
 
             // Create a new simple line symbol for the building outlines
-            SimpleLineSymbol buildingOutlineLineSymbol = new SimpleLineSymbol(SimpleLineSymbolStyle.Solid, System.Drawing.Color.Tan, 1);
+            SimpleLineSymbol buildingOutlineLineSymbol = new SimpleLineSymbol(SimpleLineSymbolStyle.Solid, Color.Tan, 1);
 
             // Create a new simple fill symbol for the building outlines
-            SimpleFillSymbol buildingOutlineFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid, System.Drawing.Color.Moccasin, buildingOutlineLineSymbol);
+            SimpleFillSymbol buildingOutlineFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Null, Color.Moccasin, buildingOutlineLineSymbol);
 
             // Create a new simple renderer for the building outlines
             SimpleRenderer renderer = new SimpleRenderer(buildingOutlineFillSymbol);
@@ -401,43 +409,51 @@ namespace WayFinder
         /// <returns></returns>
         private async Task SetViewpointElements()
         {
-            // Initialize envelope features
-            IEnumerable<Feature> features = new List<Feature>();
-
-            // Get starting features
-            IEnumerable<Feature> startingFeatures = await QueryBuildingOutlines(_startingBuilding);
-
-            // Get destination features
-            IEnumerable<Feature> destinationFeatures = await QueryBuildingOutlines(_destinationBuilding);
-
-            /** Will work on this later, maybe implement a solution that finds the longest lines between
-             * vertices of a convex hull
-            // If both points are set, we only want the line connecting them
-            if (startingFeatures.Count() >= 1 && destinationFeatures.Count() >= 1)
+            try
             {
-                // Get the centers of the selected features
-                MapPoint startPoint = startingFeatures.First().Geometry.Extent?.GetCenter();
-                MapPoint endPoint = destinationFeatures.First().Geometry.Extent?.GetCenter();
+                Busy = true;
+                // Initialize envelope features
+                IEnumerable<Feature> features = new List<Feature>();
 
-                // Create the line segment connecting them, and then return
-                LineSegment line = new LineSegment(startPoint, endPoint);
-                LineSegment = line;
-                return;
+                // Get starting features
+                IEnumerable<Feature> startingFeatures = await QueryBuildingOutlines(_startingBuilding);
+
+                // Get destination features
+                IEnumerable<Feature> destinationFeatures = await QueryBuildingOutlines(_destinationBuilding);
+
+                /** Will work on this later, maybe implement a solution that finds the longest lines between
+                 * vertices of a convex hull
+                // If both points are set, we only want the line connecting them
+                if (startingFeatures.Count() >= 1 && destinationFeatures.Count() >= 1)
+                {
+                    // Get the centers of the selected features
+                    MapPoint startPoint = startingFeatures.First().Geometry.Extent?.GetCenter();
+                    MapPoint endPoint = destinationFeatures.First().Geometry.Extent?.GetCenter();
+
+                    // Create the line segment connecting them, and then return
+                    LineSegment line = new LineSegment(startPoint, endPoint);
+                    LineSegment = line;
+                    return;
+                }
+                */
+
+                // Add starting and destination features to list
+                features = features.Concat(startingFeatures);
+                features = features.Concat(destinationFeatures);
+
+                // If there are no features, something went wrong, so we return
+                if (features.Count() == 0)
+                    return;
+
+                // Calculate envelope of features
+                Envelope envelope = await GetSelectionEnvelope(features);
+
+                Envelope = envelope;
             }
-            */
-
-            // Add starting and destination features to list
-            features = features.Concat(startingFeatures);
-            features = features.Concat(destinationFeatures);
-
-            // If there are no features, something went wrong, so we return
-            if (features.Count() == 0)
-                return;
-
-            // Calculate envelope of features
-            Envelope envelope = await GetSelectionEnvelope(features);
-
-            Envelope = envelope;
+            finally
+            {
+                Busy = false;
+            }
         }
 
         #endregion
