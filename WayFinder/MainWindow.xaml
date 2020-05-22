@@ -19,40 +19,79 @@
                                   Panel.ZIndex="1">
             <StackPanel DataContext="{Binding SceneViewModel}">
                 <TextBlock Text="Select a starting building" Style="{StaticResource MenuText}"/>
-                <ComboBox ItemsSource="{Binding BuildingOptions, Converter={local:FeatureQueryToListConverter}, ConverterParameter=BNAME}"
-                          SelectedValue="{Binding SelectedStartedBuilding}" 
-                          IsEnabled="{Binding Busy, Converter={local:InverseBooleanConverter}}"/>
+                <ComboBox ItemsSource="{Binding StartBuildingSelection.Options}"
+                          DisplayMemberPath="Value"
+                          SelectedValuePath="Key"
+                          SelectedValue="{Binding StartBuildingSelection.Selectedkey, Mode=TwoWay}" />
 
                 <TextBlock Text="Select a starting room" Style="{StaticResource MenuText}"/>
-                <ComboBox ItemsSource="{Binding BuildingOptions, Converter={local:FeatureQueryToListConverter}, ConverterParameter=BNAME}"
-                          SelectedValue="{Binding SelectedStartedBuilding}" 
-                          IsEnabled="{Binding SelectedStartedBuilding, Converter={local:ValueToEnabledConverter}}" />
-
+                <ComboBox ItemsSource="{Binding StartBuildingRoomSelection.Options}"
+                          DisplayMemberPath="Value"
+                          SelectedValuePath="Key"
+                          SelectedValue="{Binding StartBuildingRoomSelection.Selectedkey, Mode=TwoWay}" />
+                
                 <Border BorderBrush="{StaticResource BackgroundSecondaryBrush}"
                         BorderThickness="0 1"
                         Margin="0 8"/>
 
                 <TextBlock Text="Select a destination building" Style="{StaticResource MenuText}"/>
-                <ComboBox ItemsSource="{Binding BuildingOptions, Converter={local:FeatureQueryToListConverter}, ConverterParameter=BNAME}"
-                          SelectedValue="{Binding SelectedDestinationBuilding}" />
+                <ComboBox ItemsSource="{Binding DestionationBuildingSelection.Options}"
+                          DisplayMemberPath="Value"
+                          SelectedValuePath="Key"
+                          SelectedValue="{Binding DestionationBuildingSelection.Selectedkey, Mode=TwoWay}" />
 
                 <TextBlock Text="Select a destination room" Style="{StaticResource MenuText}"/>
-                <ComboBox ItemsSource="{Binding BuildingOptions, Converter={local:FeatureQueryToListConverter}, ConverterParameter=BNAME}"
-                          SelectedValue="{Binding SelectedDestinationBuilding}" 
-                          IsEnabled="{Binding SelectedDestinationBuilding, Converter={local:ValueToEnabledConverter}}" />
-
+                <ComboBox ItemsSource="{Binding DestinationBuildingRoomSelection.Options}"
+                          DisplayMemberPath="Value"
+                          SelectedValuePath="Key"
+                          SelectedValue="{Binding DestinationBuildingRoomSelection.Selectedkey, Mode=TwoWay}" />
+                
                 <Button Content="Clear" Command="{Binding ResetCommand}" Margin="16"/>
             </StackPanel>
 
         </local:MenuWrapperControl>
 
+        <!--
+        <Border VerticalAlignment="Center"
+                HorizontalAlignment="Right"
+                Background="{StaticResource BackgroundListBrush}"
+                Padding="16"
+                BorderBrush="{StaticResource BackgroundPrimaryBrush}"
+                BorderThickness="2 2 0 2"
+                CornerRadius="8 0 0 8"
+                Panel.ZIndex="1"
+                DataContext="{Binding SceneViewModel}">
+            <StackPanel>
+                <StackPanel Visibility="{Binding SelectedStartBuilding, Converter={local:StringToVisibilityConverter}}"
+                            Margin="0 8">
+                    <TextBlock Text="Select Starting Building Floors" 
+                           HorizontalAlignment="Left"
+                           FontSize="{StaticResource FontSizeRegular}"
+                           Foreground="{StaticResource ForegroundVeryDarkBrush}" />
+                    <ComboBox ItemsSource="{Binding StartingBuildingFloorOptions}"
+                          DisplayMemberPath="Value"
+                          SelectedValuePath="Key"
+                          SelectedValue="{Binding SelectedStartBuildingFloor, Mode=TwoWay}" />
+                </StackPanel>
+                <StackPanel Visibility="{Binding SelectedDestinationBuilding, Converter={local:StringToVisibilityConverter}}"
+                            Margin="0 8">
+                    <TextBlock Text="Select Destination Building Floors" 
+                           HorizontalAlignment="Left"
+                           FontSize="{StaticResource FontSizeRegular}"
+                           Foreground="{StaticResource ForegroundVeryDarkBrush}" />
+                    <ComboBox ItemsSource="{Binding DestinationBuildingFloorOptions}"
+                          DisplayMemberPath="Value"
+                          SelectedValuePath="Key"
+                          SelectedValue="{Binding SelectedDestinationBuildingFloor, Mode=TwoWay}" />
+                </StackPanel>
+
+            </StackPanel>
+        </Border>
+        -->
+
+
         <!-- Maps -->
         <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="237*"/>
-                <ColumnDefinition Width="1675*"/>
-            </Grid.ColumnDefinitions>
-
 
             <esri:SceneView
                 Scene="{Binding SceneViewModel.Scene}"
@@ -64,16 +103,19 @@
                 local:SceneGraphicsOverlayProperty.Value="{Binding SceneViewModel.GraphicsOverlay}"
                 Grid.Row="0" Grid.ColumnSpan="2" />
 
-            <Border Padding="16"
+            <Border Padding="8"
                     Background="White"
                     Opacity="0.5"
+                    Margin="0,0,0,20"
                     HorizontalAlignment="Left"
-                    VerticalAlignment="Bottom" Grid.ColumnSpan="2">
+                    VerticalAlignment="Bottom">
                 <TextBlock 
                     TextWrapping="Wrap"
+                    FontSize="{StaticResource FontSizeSmall }"
                     Foreground="{StaticResource ForegroundVeryDarkBrush}"
                     Text="{Binding Path=Camera, ElementName=MainSceneView, Converter={local:CameraToStringConverter}}" />
             </Border>
         </Grid>
     </Grid>
 </Window>
+ 

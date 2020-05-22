@@ -3,11 +3,11 @@ using Esri.ArcGISRuntime.Geometry;
 using Esri.ArcGISRuntime.Mapping;
 using Esri.ArcGISRuntime.Symbology;
 using Esri.ArcGISRuntime.UI;
-using Esri.ArcGISRuntime.UI.Controls;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
+using System.Security.RightsManagement;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
@@ -21,6 +21,8 @@ namespace WayFinder
     {
         #region Private Members
 
+        #region Miscellaneous
+
         /// <summary>
         /// Private variable which will be set when an operation is being perform as to not do things multiple times
         /// </summary>
@@ -32,29 +34,18 @@ namespace WayFinder
         private Scene _scene { get; set; }
 
         /// <summary>
-        /// The finishing building
+        /// Surface to get elevation properties from
         /// </summary>
-        private string _startingBuilding { get; set; } = string.Empty;
+        private static Surface _baseSurface { get; set; }
 
         /// <summary>
-        /// The ending building
+        /// Private variable to show no features in a layer
         /// </summary>
-        private string _destinationBuilding { get; set; } = string.Empty;
+        private string _showNoFeaturesQuery = "FID IS NULL";
 
-        /// <summary>
-        /// Clears the current settings and returns to original viewpoint
-        /// </summary>
-        internal void Reset()
-        {
-            // Reset the selected buildings
-            _startingBuilding = string.Empty;
-            _destinationBuilding = string.Empty;
-        }
+        #endregion
 
-        /// <summary>
-        /// List of all buildings in the BuildingOutlines layer
-        /// </summary>
-        private FeatureQueryResult _buildingOptions { get; set; }
+        #region Private SceneView Properties
 
         /// <summary>
         /// Default camera position for when the application first loads
@@ -67,26 +58,9 @@ namespace WayFinder
         private Camera _camera { get; set; } = defaultCamera;
 
         /// <summary>
-        /// The Building Outlines feature layer
-        /// </summary>
-        private FeatureLayer _buildingOutlinesLayer { get; set; }
-
-        /// <summary>
-        /// DEPRECIATED??? Leaving here for now
-        /// Feature layer for the camera positions for each building, used when setting the 
-        /// camera within the <see cref="SetCameraPositionToBuilding(string)"/> method
-        /// </summary>
-        private FeatureLayer _cameraPositionsLayer { get; set; }
-
-        /// <summary>
-        /// The rooms feature layer
-        /// </summary>
-        private FeatureLayer _roomsLayer { get; set; }
-
-        /// <summary>
         /// The envelope that contains the start and destination buildings
         /// </summary>
-        private Envelope _envelope { get; set; }
+        private static Envelope _envelope { get; set; }
 
         /// <summary>
         /// The straight line path between the start and destination buildings
@@ -98,15 +72,33 @@ namespace WayFinder
         /// </summary>
         private GraphicsOverlay _graphicsOverlay { get; set; }
 
-        /// <summary>
-        /// Surface to get elevation properties from
-        /// </summary>
-        private Surface _baseSurface { get; set; }
+        #endregion
+
+        #region Private Feature Layer Properties
 
         /// <summary>
-        /// Private variable to store a collection of selected buildings, which will be used for symbology
+        /// The Building Outlines feature layer with a solid fill
         /// </summary>
-        private IEnumerable<Feature> _selectedBuildings { get; set; }
+        private static FeatureLayer _buildingOutlinesSolidLayer { get; set; }
+
+        /// <summary>
+        /// The building outlines feature layer with no fill
+        /// </summary>
+        private static FeatureLayer _buildingOutlinesWireLayer { get; set; }
+
+        /// <summary>
+        /// DEPRECIATED??? Leaving here for now
+        /// Feature layer for the camera positions for each building, used when setting the 
+        /// camera within the <see cref="SetCameraPositionToBuilding(string)"/> method
+        /// </summary>
+        private FeatureLayer _cameraPositionsLayer { get; set; }
+
+        /// <summary>
+        /// The rooms feature layer
+        /// </summary>
+        private static FeatureLayer _roomsLayer { get; set; }
+
+        #endregion
 
         #endregion
 
@@ -133,48 +125,25 @@ namespace WayFinder
         /// <summary>
         /// Public getter for the Building outlines layer
         /// </summary>
-        public FeatureLayer BuildingOutlinesLayer => _buildingOutlinesLayer;
+        public static FeatureLayer BuildingOutlinesLayer => _buildingOutlinesSolidLayer;
 
-        /// <summary>
-        /// Public getter/setter for the selected starting building combo box
-        /// </summary>
-        public string SelectedStartedBuilding
-        {
-            get { return _startingBuilding; }
-            set
-            {
-                // Set the value of the combo box
-                _startingBuilding = value;
+        #region Public Selection Properties
 
-                // Refresh the envelope with the new settings
-                Dispatcher.CurrentDispatcher.InvokeAsync(async () => await SetViewpointElements());
-            }
-        }
+        public static BuildingSelectionViewModel StartBuildingSelection { get; set; } = new BuildingSelectionViewModel(BuildingType.Start);
 
-        /// <summary>
-        /// Public gette/setter for the selected destination building combo box
-        /// </summary>
-        public string SelectedDestinationBuilding
-        {
-            get { return _destinationBuilding; }
-            set
-            {
-                // Set the value of the combo box
-                _destinationBuilding = value;
+        public static BuildingSelectionViewModel DestionationBuildingSelection { get; set; } = new BuildingSelectionViewModel(BuildingType.Destination);
 
-                // Refresh the envelope with the new settings
-                Dispatcher.CurrentDispatcher.InvokeAsync(async () => await SetViewpointElements());
-            }
-        }
+        public static RoomSelectionViewModel StartBuildingRoomSelection { get; set; } = new RoomSelectionViewModel(BuildingType.Start);
 
-        /// <summary>
-        /// Public getter/setter for the values in the Buildings combo box
-        /// </summary>
-        public FeatureQueryResult BuildingOptions
-        {
-            get { return _buildingOptions; }
-            set { _buildingOptions = value; }
-        }
+        public static RoomSelectionViewModel DestinationBuildingRoomSelection { get; set; } = new RoomSelectionViewModel(BuildingType.Destination);
+
+        public static FloorSelectionViewModel StartBuildingFloorSelection { get; set; } = new FloorSelectionViewModel(BuildingType.Start);
+
+        public static FloorSelectionViewModel DestinationBuildingFloorSelection { get; set; } = new FloorSelectionViewModel(BuildingType.Destination);
+
+        #endregion
+
+        #region Public SceneView Properties
 
         /// <summary>
         /// Public getter and private setter for the camera property, which the SceneView is bound too
@@ -188,7 +157,7 @@ namespace WayFinder
         /// <summary>
         /// Public getter/setter for the envelope that contains the start and destination buildings
         /// </summary>
-        public Envelope Envelope
+        public static Envelope Envelope
         {
             get { return _envelope; }
             set { _envelope = value; }
@@ -214,6 +183,8 @@ namespace WayFinder
 
         #endregion
 
+        #endregion
+
         #region Constructor
 
         /// <summary>
@@ -224,6 +195,9 @@ namespace WayFinder
             // Initialize the Scene
             Scene = new Scene();
 
+            _graphicsOverlay = new GraphicsOverlay();
+            _graphicsOverlay.SceneProperties.SurfacePlacement = SurfacePlacement.Absolute;
+
             // Load required data needed
             LoadScene();
         }
@@ -231,6 +205,87 @@ namespace WayFinder
         #endregion
 
         #region Private Methods
+
+        /// <summary>
+        /// Sets the definition queries of the solid and wire buildings according to the 
+        /// selected start/destination buildings
+        /// </summary>
+        private void UpdateBuildingsDefinitionQueries()
+        {
+            // Escape single quotes
+            var selectedStartBuilding = StringHelpers.EscapeSingleQuotedString(StartBuildingSelection.SelectedValue);
+            var selectedDestinationBuilding = StringHelpers.EscapeSingleQuotedString(DestionationBuildingSelection.SelectedValue);
+
+            // Create list of selected buildings
+            var selectedBuilings = new List<string>();
+            if (selectedStartBuilding != string.Empty)
+                selectedBuilings.Add(StringHelpers.WrapInSingleQuotes(selectedStartBuilding));
+            if (selectedDestinationBuilding != string.Empty)
+                selectedBuilings.Add(StringHelpers.WrapInSingleQuotes(selectedDestinationBuilding));
+
+            // Set the solid fill buildings definition query to exclude selected buildings
+            var excludedBuildings = selectedBuilings.Count() == 0
+                ? string.Empty
+                : string.Format("BNAME NOT IN ({0})", string.Join(",", selectedBuilings));
+
+            _buildingOutlinesSolidLayer.DefinitionExpression = excludedBuildings;
+
+            // Set the wire frame buildings definitiion query to include selected buildings
+            var includedBuildings = selectedBuilings.Count() == 0
+                ? _showNoFeaturesQuery
+                : string.Format("BNAME IN ({0})", string.Join(",", selectedBuilings));
+
+            _buildingOutlinesWireLayer.DefinitionExpression = includedBuildings;
+
+            UpdateRoomsDefinitionQuery();
+        }
+
+        /// <summary>
+        /// Sets the definition query for the rooms layer based on the combinations of 
+        /// selected start/destination building, and the floors selected for each building as well
+        /// </summary>
+        private void UpdateRoomsDefinitionQuery()
+        {
+            // Escape single quotes
+            var selectedStartBuilding = StringHelpers.EscapeSingleQuotedString(StartBuildingSelection.SelectedValue);
+            var selectedDestinationBuilding = StringHelpers.EscapeSingleQuotedString(DestionationBuildingSelection.SelectedValue);
+
+            // Set the floors definition query to only inlcude buildings and floor from the relevant drop downs
+            string startFloorQuery = "";
+            if (selectedStartBuilding != string.Empty)
+            {
+                startFloorQuery = "(BNAME = " + StringHelpers.WrapInSingleQuotes(selectedStartBuilding);
+                if (StartBuildingFloorSelection.SelectedKey != -1)
+                    startFloorQuery += " AND FLOOR = " + StartBuildingFloorSelection.SelectedKey;
+                startFloorQuery += ")";
+            }
+
+            string destinationFloorQuery = "";
+            if (selectedDestinationBuilding != string.Empty)
+            {
+                destinationFloorQuery = "(BNAME = " + StringHelpers.WrapInSingleQuotes(selectedDestinationBuilding);
+                if (DestinationBuildingFloorSelection.SelectedKey != -1)
+                    destinationFloorQuery += " AND FLOOR = " + DestinationBuildingFloorSelection.SelectedKey;
+                destinationFloorQuery += ")";
+            }
+
+            var floorQuery = string.Format("{0} {1} {2}",
+                startFloorQuery,
+                (!string.IsNullOrEmpty(startFloorQuery) && !string.IsNullOrEmpty(destinationFloorQuery)) ? "OR" : "",
+                destinationFloorQuery);
+
+            _roomsLayer.DefinitionExpression = string.IsNullOrWhiteSpace(floorQuery) ? _showNoFeaturesQuery : floorQuery;
+        }
+
+        /// <summary>
+        /// Clears the current settings and returns to original viewpoint
+        /// </summary>
+        internal void Reset()
+        {
+
+        }
+
+        #region Feature Layer Methods
 
         /// <summary>
         /// Event listener for when the Building Outlines are done loading
@@ -241,7 +296,14 @@ namespace WayFinder
         {
             // Set the building options 
             var queryParams = new QueryParameters();
-            BuildingOptions = await _buildingOutlinesLayer.FeatureTable.QueryFeaturesAsync(queryParams);
+            var buildingOptions = await _buildingOutlinesSolidLayer.FeatureTable.QueryFeaturesAsync(queryParams);
+
+            SortedDictionary<string, string> buildings = buildingOptions
+                .ToDictionary(building => building.Attributes["GUID"].ToString(), building => building.Attributes["BNAME"].ToString())
+                .ToSortedDictionary();
+
+            StartBuildingSelection.Options = buildings;
+            DestionationBuildingSelection.Options = buildings;
         }
 
         /// <summary>
@@ -258,7 +320,8 @@ namespace WayFinder
                 //Scene.Basemap = Basemap.CreateTopographic();
 
                 // Load the required data
-                await LoadBuidlingOutlines();
+                await LoadWireBuidlingOutlines();
+                await LoadSolidBuildingOutlines();
                 await LoadRooms();
 
                 // Clear the layers from the scene
@@ -274,11 +337,9 @@ namespace WayFinder
                 Scene.BaseSurface = _baseSurface;
 
                 // Load the layers into the scene
-                Scene.OperationalLayers.Add(_buildingOutlinesLayer);
+                Scene.OperationalLayers.Add(_buildingOutlinesSolidLayer);
+                Scene.OperationalLayers.Add(_buildingOutlinesWireLayer);
                 Scene.OperationalLayers.Add(_roomsLayer);
-
-                // Set the view point
-                Scene.InitialViewpoint = new Viewpoint(_buildingOutlinesLayer.FullExtent);
             }
             catch (Exception ex)
             {
@@ -287,33 +348,68 @@ namespace WayFinder
         }
 
         /// <summary>
-        /// Loads the building outlines feature layer and sets up the symbology
+        /// Loads the building outlines feature layer and sets up the solid fill symbology
         /// </summary>
-        private async Task LoadBuidlingOutlines()
+        private async Task LoadSolidBuildingOutlines()
         {
             // Load the buildings layer from the shapefile
-            _buildingOutlinesLayer = await LoadFeatureLayer(Shapefiles.BuildingOutlinesShapefile);
+            _buildingOutlinesSolidLayer = await LoadFeatureLayer(Shapefiles.BuildingOutlinesShapefile);
 
-            _buildingOutlinesLayer.RenderingMode = FeatureRenderingMode.Dynamic;
+            // Set the rendering mode to dynamic to allow for extrusions
+            _buildingOutlinesSolidLayer.RenderingMode = FeatureRenderingMode.Dynamic;
 
             // Create a new simple line symbol for the building outlines
             SimpleLineSymbol buildingOutlineLineSymbol = new SimpleLineSymbol(SimpleLineSymbolStyle.Solid, Color.Tan, 1);
 
-            // Create a new simple fill symbol for the building outlines
-            SimpleFillSymbol buildingOutlineFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Null, Color.Moccasin, buildingOutlineLineSymbol);
+            // Create a new simple fill symbol for the solid building outlines
+            SimpleFillSymbol buildingOutlineFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid, Color.Moccasin, buildingOutlineLineSymbol);
 
-            // Create a new simple renderer for the building outlines
-            SimpleRenderer renderer = new SimpleRenderer(buildingOutlineFillSymbol);
+            // Create a new simple renderer for the solid building outlines layers
+            SimpleRenderer solidRenderer = new SimpleRenderer(buildingOutlineFillSymbol);
 
-            // Get the scene properties from the simple renderer
-            RendererSceneProperties rendererSceneProperties = renderer.SceneProperties;
+            // Set extrusion properties for the solid building outlines layer
+            solidRenderer.SceneProperties.ExtrusionMode = ExtrusionMode.BaseHeight;
+            solidRenderer.SceneProperties.ExtrusionExpression = "[BHEIGHT]";
 
-            // Set extrusion properties for the building outlines layer
-            rendererSceneProperties.ExtrusionMode = ExtrusionMode.BaseHeight;
-            rendererSceneProperties.ExtrusionExpression = "[BHEIGHT]";
-            _buildingOutlinesLayer.Renderer = renderer;
+            // Apply the renderer to the layer
+            _buildingOutlinesSolidLayer.Renderer = solidRenderer;
 
-            await _buildingOutlinesLayer.LoadAsync();
+            // Load the layer, if not done already
+            await _buildingOutlinesSolidLayer.LoadAsync();
+        }
+
+        /// <summary>
+        /// Loads the building outlines feature layer and sets up the no fill symbology
+        /// </summary>
+        private async Task LoadWireBuidlingOutlines()
+        {
+            // Load the buildings layer from the shapefile
+            _buildingOutlinesWireLayer = await LoadFeatureLayer(Shapefiles.BuildingOutlinesShapefile);
+
+            // Set the rendering mode to dynamic to allow for extrusions
+            _buildingOutlinesWireLayer.RenderingMode = FeatureRenderingMode.Dynamic;
+
+            // Create a new simple line symbol for the building outlines
+            SimpleLineSymbol buildingOutlineLineSymbol = new SimpleLineSymbol(SimpleLineSymbolStyle.Solid, Color.Tan, 1);
+
+            // Create a new simple no fill symbol for the wire building outlines
+            SimpleFillSymbol buildingOutlineNoFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Null, Color.Empty, buildingOutlineLineSymbol);
+
+            // Create a new simple renderer for the solid building outlines layers
+            SimpleRenderer wireRenderer = new SimpleRenderer(buildingOutlineNoFillSymbol);
+
+            // Set extrusion properties for the solid building outlines layer
+            wireRenderer.SceneProperties.ExtrusionMode = ExtrusionMode.BaseHeight;
+            wireRenderer.SceneProperties.ExtrusionExpression = "[BHEIGHT]";
+
+            // Apply the renderer to the layer
+            _buildingOutlinesWireLayer.Renderer = wireRenderer;
+
+            // Hide all wire buildings at first
+            _buildingOutlinesWireLayer.DefinitionExpression = "OBJECTID IS NULL";
+
+            // Load the layer, if not done already
+            await _buildingOutlinesWireLayer.LoadAsync();
         }
 
         /// <summary>
@@ -324,7 +420,43 @@ namespace WayFinder
         {
             _roomsLayer = await LoadFeatureLayer(Shapefiles.RoomsShapefile);
 
+            // Create a line symbol for the rooms
+            SimpleLineSymbol roomLine = new SimpleLineSymbol(SimpleLineSymbolStyle.Solid, Color.DarkGray, 1);
+
+            // Create unique values renderer
+            UniqueValueRenderer renderer = new UniqueValueRenderer();
+
+            // Add the room field to the renderer
+            renderer.FieldNames.Add("ROOMTYPE");
+
+            // Define unique value labels
+            var officeFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid, Color.Blue, roomLine);
+            var labFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid, Color.GreenYellow, roomLine);
+            var outlineFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Null, Color.Empty, roomLine);
+            var bathroomFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid, Color.IndianRed, roomLine);
+            var classroomFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid, Color.Orange, roomLine);
+            var meetingRoomFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid, Color.PeachPuff, roomLine);
+
+            // Add values to the renderer
+            // (label, description, symbol, attribute)
+            renderer.UniqueValues.Add(new UniqueValue("Office", "Office", officeFillSymbol, "Office"));
+            renderer.UniqueValues.Add(new UniqueValue("Building Outline", "Outline", outlineFillSymbol, "Outline"));
+            renderer.UniqueValues.Add(new UniqueValue("Bathroom", "Bathroom", bathroomFillSymbol, "Bathroom"));
+            renderer.UniqueValues.Add(new UniqueValue("Classroom", "Classroom", classroomFillSymbol, "Classroom"));
+            renderer.UniqueValues.Add(new UniqueValue("Meeting Room", "Meeting", meetingRoomFillSymbol, "Meeting"));
+            renderer.UniqueValues.Add(new UniqueValue("Lab", "Lab", labFillSymbol, "Lab"));
+
+            // Set default symbol style
+            var defaultFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Null, Color.Empty, new SimpleLineSymbol());
+            renderer.DefaultSymbol = defaultFillSymbol;
+            renderer.DefaultLabel = "None";
+
+            _roomsLayer.Renderer = renderer;
+
             _roomsLayer.SceneProperties.SurfacePlacement = SurfacePlacement.Absolute;
+
+            // Set the initial definition query to show none of the rooms
+            _roomsLayer.DefinitionExpression = "OBJECTID IS NULL";
         }
 
         /// <summary>
@@ -353,24 +485,25 @@ namespace WayFinder
             return layer;
         }
 
+        #endregion
+
+        private static async Task<List<Feature>> QueryRooms(int roomId)
+        {
+            return default;
+        }
+
         /// <summary>
         /// Return a query of the buildings layer based on the building name
         /// </summary>
         /// <param name="buildingName">Name of the building</param>
         /// <returns></returns>
-        private async Task<List<Feature>> QueryBuildingOutlines(string buildingName)
+        private static async Task<List<Feature>> QueryBuildingOutlines(string buildingName)
         {
-            // Escape any single quotations within the building name
-            buildingName = buildingName.Replace("'", "''");
-
             // Set the query parameter to select the building with the same name
-            var query = new QueryParameters()
-            {
-                WhereClause = string.Format("BNAME = '{0}'", buildingName)
-            };
+            var query = QueryHelpers.BuildBuildingNameQueryParameters(buildingName);
 
             // Query the buildings for the matching name
-            var queryResult = await _buildingOutlinesLayer.FeatureTable.QueryFeaturesAsync(query);
+            var queryResult = await _buildingOutlinesSolidLayer.FeatureTable.QueryFeaturesAsync(query);
 
             return queryResult.ToList();
         }
@@ -380,7 +513,7 @@ namespace WayFinder
         /// </summary>
         /// <param name="features">Input features</param>
         /// <returns></returns>
-        private async Task<Envelope> GetSelectionEnvelope(IEnumerable<Feature> features)
+        private static async Task<Envelope> GetSelectionEnvelope(IEnumerable<Feature> features)
         {
             if (features.Count() == 0)
                 throw new Exception("No input futres to generate envelope");
@@ -401,59 +534,127 @@ namespace WayFinder
             return envelopeBuilder.Extent;
         }
 
-        /// <summary>
-        /// Sets the relvant properties for the SceneView Viewpoint
-        /// If both start and destination building are set, compute the line segment between them
-        /// Else, compute the envelope of the property that was just set
-        /// </summary>
-        /// <returns></returns>
-        private async Task SetViewpointElements()
+        internal static async Task SetViewpointElements(FeatureQueryResult selectedBuilding, BuildingType buildingType = BuildingType.None)
         {
-            try
+            // Initialize envelope features
+            IEnumerable<Feature> features = new List<Feature>();
+
+            // Get starting features
+            IEnumerable<Feature> startingFeatures = await QueryBuildingOutlines(StartBuildingSelection.SelectedValue);
+
+            // Get destination features
+            IEnumerable<Feature> destinationFeatures = await QueryBuildingOutlines(DestionationBuildingSelection.SelectedValue);
+
+            // Add starting and destination features to list
+            features = features.Concat(startingFeatures);
+            features = features.Concat(destinationFeatures);
+
+            // If there are no features, something went wrong, so we return
+            if (features.Count() == 0)
+                return;
+
+            // Calculate envelope of features
+            Envelope envelope = await GetSelectionEnvelope(features);
+
+            Envelope = envelope;
+
+            // Set the list options for the building rooms and floor
+            if (startingFeatures.Count() > 0)
             {
-                Busy = true;
-                // Initialize envelope features
-                IEnumerable<Feature> features = new List<Feature>();
+                await SetBuildingFloorOptions(startingFeatures, BuildingType.Start);
+                await SetRoomOptions(BuildingType.Start);
+            }
+            if (destinationFeatures.Count() > 0)
+            {
+                await SetBuildingFloorOptions(destinationFeatures, BuildingType.Destination);
+                await SetRoomOptions(BuildingType.Destination);
+            }
+        }
 
-                // Get starting features
-                IEnumerable<Feature> startingFeatures = await QueryBuildingOutlines(_startingBuilding);
+        /// <summary>
+        /// Sets the values that can be used in the <see cref="SelectedStartBuildingFloor"/> or <see cref="SelectedDestinationBuildingFloor"/>
+        /// </summary>
+        /// <param name="startingFeatures">List of building features to build the list off of</param>
+        /// <param name="buildingType">The building type, which determines which list to populate</param>
+        /// <returns></returns>
+        private static async Task SetBuildingFloorOptions(IEnumerable<Feature> buildingFeatures, BuildingType buildingType)
+        {
+            // Get the selected building feature
+            var selectedBuilding = buildingFeatures.First();
 
-                // Get destination features
-                IEnumerable<Feature> destinationFeatures = await QueryBuildingOutlines(_destinationBuilding);
+            // Get the name of the selected building
+            var buildingName = selectedBuilding.Attributes["BNAME"].ToString();
 
-                /** Will work on this later, maybe implement a solution that finds the longest lines between
-                 * vertices of a convex hull
-                // If both points are set, we only want the line connecting them
-                if (startingFeatures.Count() >= 1 && destinationFeatures.Count() >= 1)
+            // Get the query for the building name
+            var query = QueryHelpers.BuildBuildingNameQueryParameters(buildingName);
+
+            // Get the rooms for the selected building
+            var roomsForBuilding = await _roomsLayer.FeatureTable.QueryFeaturesAsync(query);
+
+            // Create a list of the distinct  floors based on the rooms features
+            // and convert it to a dictionary
+            SortedDictionary<int, string> floors = roomsForBuilding
+                .Select(room => room.Attributes["FLOOR"])
+                .Distinct()
+                .ToDictionary(floor => Convert.ToInt32(floor), floor => floor.ToString())
+                .ToSortedDictionary();
+
+            // If dictionary only contains one item, change value to "All"
+            // Else, just add the "All" value to the dictionary
+            if (floors.Count() == 1)
+                floors = new SortedDictionary<int, string> { { -1, "All" } };
+            else
+                floors.Add(-1, "All");
+
+            // Set the appropriate value
+            if (buildingType == BuildingType.Start)
+                StartBuildingFloorSelection.Options = floors;
+            else
+                DestinationBuildingFloorSelection.Options = floors;
+        }
+
+        /// <summary>
+        /// Set the possible room options from the rooms layer for the appropriate building
+        /// </summary>
+        /// <param name="buildingType"></param>
+        /// <returns></returns>
+        private static async Task SetRoomOptions(BuildingType buildingType)
+        {
+            // Build the query
+            var query = QueryHelpers.BuildBuildingNameQueryParameters(buildingType == BuildingType.Start
+                ? StartBuildingSelection.SelectedValue
+                : DestionationBuildingSelection.SelectedValue
+            );
+
+            // Query the rooms layer
+            var roomsResult = await _roomsLayer.FeatureTable.QueryFeaturesAsync(query);
+
+            // Select the attributes and project them into the proper format string
+            SortedDictionary<string, string> rooms = roomsResult
+                .Where(room => !room.Attributes["ROOMTYPE"].ToString().Contains("Outline"))
+                .ToDictionary(room => room.Attributes["ROOMGUID"].ToString(), room =>
                 {
-                    // Get the centers of the selected features
-                    MapPoint startPoint = startingFeatures.First().Geometry.Extent?.GetCenter();
-                    MapPoint endPoint = destinationFeatures.First().Geometry.Extent?.GetCenter();
+                    var roomString = "";
+                    var attr = room.Attributes;
+                    if (!string.IsNullOrEmpty(attr["ROOMALIAS"].ToString()))
+                    {
+                        roomString = attr["ROOMALIAS"].ToString();
+                        if (!string.IsNullOrEmpty(attr["ROOMNUM"].ToString()))
+                            roomString += string.Format(" ({0})", attr["ROOMNUM"].ToString());
+                    }
+                    else if (!string.IsNullOrEmpty(attr["ROOMNUM"].ToString()))
+                        roomString = attr["ROOMNUM"].ToString();
+                    else
+                        roomString = string.Format("Room {0}", attr["FID"].ToString());
 
-                    // Create the line segment connecting them, and then return
-                    LineSegment line = new LineSegment(startPoint, endPoint);
-                    LineSegment = line;
-                    return;
-                }
-                */
+                    return roomString;
+                }).ToSortedDictionary();
 
-                // Add starting and destination features to list
-                features = features.Concat(startingFeatures);
-                features = features.Concat(destinationFeatures);
-
-                // If there are no features, something went wrong, so we return
-                if (features.Count() == 0)
-                    return;
-
-                // Calculate envelope of features
-                Envelope envelope = await GetSelectionEnvelope(features);
-
-                Envelope = envelope;
-            }
-            finally
-            {
-                Busy = false;
-            }
+            // Set the property
+            if (buildingType == BuildingType.Start)
+                StartBuildingRoomSelection.Options = rooms;
+            else
+                DestinationBuildingRoomSelection.Options = rooms;
         }
 
         #endregion

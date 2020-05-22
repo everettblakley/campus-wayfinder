@@ -27,6 +27,10 @@ namespace WayFinder
         /// <param name="e">Tapped location</param>
         private async void SceneViewTapped(object sender, GeoViewInputEventArgs e)
         {
+            // If the screen is clicked/tapped while animating, stop animating
+            if (MainSceneView.IsNavigating)
+                MainSceneView.CancelSetViewpointOperations();
+
             // Get the scene layer from the scene (first and only operational layer).
             var sceneLayer = (FeatureLayer)MainSceneView.Scene.OperationalLayers.FirstOrDefault();
 
@@ -34,10 +38,10 @@ namespace WayFinder
             if (sceneLayer == null)
                 return;
 
-            // Make sure we've selected the building outlines
-            var isBuildingOutlines = sceneLayer == ((MainWindowViewModel)DataContext).SceneViewModel.BuildingOutlinesLayer;
-            if (!isBuildingOutlines)
-                return;
+            //// Make sure we've selected the building outlines
+            //var isBuildingOutlines = sceneLayer == ((MainWindowViewModel)DataContext).SceneViewModel.BuildingOutlinesLayer;
+            //if (!isBuildingOutlines)
+            //    return;
 
             // Clear any existing selection.
             sceneLayer.ClearSelection();

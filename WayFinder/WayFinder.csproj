@@ -83,21 +83,29 @@
     <Compile Include="Controls\NavigationControl.xaml.cs">
       <DependentUpon>NavigationControl.xaml</DependentUpon>
     </Compile>
+    <Compile Include="DataModels\BuildingType.cs" />
     <Compile Include="DataModels\Data.cs" />
     <Compile Include="DataModels\MenuItemType.cs" />
     <Compile Include="DataModels\ApplicationMenuType.cs" />
     <Compile Include="Resources\MultiSizeImage.cs" />
+    <Compile Include="Utilities\Extensions.cs" />
+    <Compile Include="Utilities\QueryHelpers.cs" />
+    <Compile Include="Utilities\StringHelpers.cs" />
     <Compile Include="Utilities\Utilities.cs" />
     <Compile Include="ValueConverters\BaseValueConverter.cs" />
     <Compile Include="ValueConverters\CameraToStringConverter.cs" />
     <Compile Include="ValueConverters\InverseBooleanConverter.cs" />
+    <Compile Include="ValueConverters\StringToVisibilityConverter.cs" />
     <Compile Include="ValueConverters\MenuItemTypeValueConverter.cs" />
     <Compile Include="ValueConverters\FeatureQueryToListConverter.cs" />
     <Compile Include="ValueConverters\ValueToEnabledConverter.cs" />
     <Compile Include="ValueConverters\MenuTypeValueConverter.cs" />
     <Compile Include="ValueConverters\MenuWrapperContentConverter.cs" />
+    <Compile Include="ViewModels\Base\BaseBuildingSelectionViewModel.cs" />
     <Compile Include="ViewModels\Base\BaseViewModel.cs" />
     <Compile Include="ViewModels\Base\RelayCommand.cs" />
+    <Compile Include="ViewModels\Selections\BuildingSelectionViewModel.cs" />
+    <Compile Include="ViewModels\Base\BaseSelectionViewModel.cs" />
     <Compile Include="ViewModels\MainWindowViewModel.cs" />
     <Compile Include="ViewModels\Menu\BaseMenuViewModel.cs" />
     <Compile Include="ViewModels\Menu\Design\MenuWrapperDesignModel.cs" />
@@ -109,6 +117,8 @@
     <Compile Include="ViewModels\Menu\MenuWrapperViewModel.cs" />
     <Compile Include="ViewModels\MapViewModel.cs" />
     <Compile Include="ViewModels\SceneViewModel.cs" />
+    <Compile Include="ViewModels\Selections\FloorSelectionViewModel.cs" />
+    <Compile Include="ViewModels\Selections\RoomSelectionViewModel.cs" />
     <Page Include="Controls\Menu\MenuItemControl.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -294,6 +304,7 @@
     <Resource Include="Resources\Shapefiles\WayFinder_ND_Junctions.shp.xml" />
   </ItemGroup>
   <ItemGroup>
+    <Folder Include="Controls\BuidlingLevelsMenu\" />
     <Folder Include="Controls\Callouts\" />
   </ItemGroup>
   <ItemGroup>
