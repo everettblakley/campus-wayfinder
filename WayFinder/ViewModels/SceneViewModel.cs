@@ -19,7 +19,7 @@ namespace WayFinder
     /// </summary>
     public class SceneViewModel : BaseViewModel
     {
-        #region Private Members
+        #region Private Properties
 
         #region Miscellaneous
 
@@ -36,7 +36,7 @@ namespace WayFinder
         /// <summary>
         /// Surface to get elevation properties from
         /// </summary>
-        private static Surface _baseSurface { get; set; }
+        private Surface _baseSurface { get; set; }
 
         /// <summary>
         /// Private variable to show no features in a layer
@@ -60,7 +60,7 @@ namespace WayFinder
         /// <summary>
         /// The envelope that contains the start and destination buildings
         /// </summary>
-        private static Envelope _envelope { get; set; }
+        private Envelope _envelope { get; set; }
 
         /// <summary>
         /// The straight line path between the start and destination buildings
@@ -87,16 +87,36 @@ namespace WayFinder
         private static FeatureLayer _buildingOutlinesWireLayer { get; set; }
 
         /// <summary>
-        /// DEPRECIATED??? Leaving here for now
-        /// Feature layer for the camera positions for each building, used when setting the 
-        /// camera within the <see cref="SetCameraPositionToBuilding(string)"/> method
-        /// </summary>
-        private FeatureLayer _cameraPositionsLayer { get; set; }
-
-        /// <summary>
         /// The rooms feature layer
         /// </summary>
         private static FeatureLayer _roomsLayer { get; set; }
+
+        #endregion
+
+        #region Private Building Properies
+
+        private SortedDictionary<string, string> _startBuildingOptions { get; set; }
+        private SortedDictionary<string, string> _destinationBuildingOptions { get; set; }
+        private string _selectedStartBuildingKey { get; set; }
+        private string _selectedDestinationBuildingKey { get; set; }
+
+        #endregion
+
+        #region Private Room Properies
+
+        private SortedDictionary<string, string> _startBuildingRoomOptions { get; set; }
+        private SortedDictionary<string, string> _destinationBuildingRoomOptions { get; set; }
+        private string _selectedStartRoomKey { get; set; }
+        private string _selectDestinationRoomKey { get; set; }
+
+        #endregion
+
+        #region Private Building Floor Properies
+
+        private SortedDictionary<int, string> _startBuildingFloorOptions { get; set; }
+        private SortedDictionary<int, string> _destinationBuildingFloorOptions { get; set; }
+        private int _selectedStartFloorKey { get; set; }
+        private int _selectedDestinationFloorKey { get; set; }
 
         #endregion
 
@@ -104,6 +124,7 @@ namespace WayFinder
 
         #region Public Properties
 
+        #region Misc
         /// <summary>
         /// Public getter for the busy flag
         /// </summary>
@@ -122,25 +143,7 @@ namespace WayFinder
             set { _scene = value; }
         }
 
-        /// <summary>
-        /// Public getter for the Building outlines layer
-        /// </summary>
-        public static FeatureLayer BuildingOutlinesLayer => _buildingOutlinesSolidLayer;
-
-        #region Public Selection Properties
-
-        public static BuildingSelectionViewModel StartBuildingSelection { get; set; } = new BuildingSelectionViewModel(BuildingType.Start);
-
-        public static BuildingSelectionViewModel DestionationBuildingSelection { get; set; } = new BuildingSelectionViewModel(BuildingType.Destination);
-
-        public static RoomSelectionViewModel StartBuildingRoomSelection { get; set; } = new RoomSelectionViewModel(BuildingType.Start);
-
-        public static RoomSelectionViewModel DestinationBuildingRoomSelection { get; set; } = new RoomSelectionViewModel(BuildingType.Destination);
-
-        public static FloorSelectionViewModel StartBuildingFloorSelection { get; set; } = new FloorSelectionViewModel(BuildingType.Start);
-
-        public static FloorSelectionViewModel DestinationBuildingFloorSelection { get; set; } = new FloorSelectionViewModel(BuildingType.Destination);
-
+        public FeatureLayer BuidlingOutlines => _buildingOutlinesSolidLayer; 
         #endregion
 
         #region Public SceneView Properties
@@ -157,7 +160,7 @@ namespace WayFinder
         /// <summary>
         /// Public getter/setter for the envelope that contains the start and destination buildings
         /// </summary>
-        public static Envelope Envelope
+        public Envelope Envelope
         {
             get { return _envelope; }
             set { _envelope = value; }
@@ -179,6 +182,121 @@ namespace WayFinder
         {
             get { return _graphicsOverlay; }
             set { _graphicsOverlay = value; }
+        }
+
+        #endregion
+
+        #region Public Building Selection Properties
+
+        public SortedDictionary<string, string> StartBuildingOptions
+        {
+            get { return _startBuildingOptions; }
+            set
+            {
+                _startBuildingOptions = value;
+
+            }
+        }
+        public SortedDictionary<string, string> DestinationBuildingOptions
+        {
+            get { return _destinationBuildingOptions; }
+            set
+            {
+                _destinationBuildingOptions = value;
+
+            }
+        }
+        public string SelectedStartBuilding
+        {
+            get { return _selectedStartBuildingKey; }
+            set
+            {
+                _selectedStartBuildingKey = value;
+                Dispatcher.CurrentDispatcher.InvokeAsync(async () => await SetViewpointElements());
+
+            }
+        }
+        public string SelectedDestinationBuilding
+        {
+            get { return _selectedDestinationBuildingKey; }
+            set
+            {
+                _selectedDestinationBuildingKey = value;
+                Dispatcher.CurrentDispatcher.InvokeAsync(async () => await SetViewpointElements());
+            }
+        }
+
+        #endregion
+
+        #region Public Room Selection Properties
+
+        public SortedDictionary<string, string> StartBuildingRoomOptions
+        {
+            get { return _startBuildingRoomOptions; }
+            set
+            {
+                _startBuildingRoomOptions = value;
+            }
+        }
+        public SortedDictionary<string, string> DestinationBuildingRoomOptions
+        {
+            get { return _destinationBuildingRoomOptions; }
+            set
+            {
+                _destinationBuildingRoomOptions = value;
+            }
+        }
+        public string SelectedStartRoom
+        {
+            get { return _selectedStartBuildingKey; }
+            set
+            {
+                _selectedStartRoomKey = value;
+            }
+        }
+        public string SelectedDestinationRoom
+        {
+            get { return _selectDestinationRoomKey; }
+            set
+            {
+                _selectDestinationRoomKey = value;
+            }
+        }
+        #endregion
+
+        #region Public Floor Selection Properties
+
+        public SortedDictionary<int, string> StartBuildingFloorOptions
+        {
+            get { return _startBuildingFloorOptions; }
+            set
+            {
+                _startBuildingFloorOptions = value;
+            }
+        }
+        public SortedDictionary<int, string> DestinationBuildingFloorOptions
+        {
+            get { return _destinationBuildingFloorOptions; }
+            set
+            {
+                _destinationBuildingFloorOptions = value;
+            }
+        }
+        public int SelectedStartBuildingFloor
+        {
+            get { return _selectedStartFloorKey; }
+            set
+            {
+                _selectedStartFloorKey = value;
+            }
+        }
+        public int SelectedDestinationBuildingFloor
+        {
+            get { return _selectedDestinationFloorKey; }
+            set
+            {
+                _selectedDestinationFloorKey = value;
+            }
         }
 
         #endregion
@@ -213,15 +331,15 @@ namespace WayFinder
         private void UpdateBuildingsDefinitionQueries()
         {
             // Escape single quotes
-            var selectedStartBuilding = StringHelpers.EscapeSingleQuotedString(StartBuildingSelection.SelectedValue);
-            var selectedDestinationBuilding = StringHelpers.EscapeSingleQuotedString(DestionationBuildingSelection.SelectedValue);
+            var selectedStartBuilding = SelectedStartBuilding.EscapeSingleQuotes();
+            var selectedDestinationBuilding = SelectedDestinationBuilding.EscapeSingleQuotes();
 
             // Create list of selected buildings
-            var selectedBuilings = new List<string>();
-            if (selectedStartBuilding != string.Empty)
-                selectedBuilings.Add(StringHelpers.WrapInSingleQuotes(selectedStartBuilding));
-            if (selectedDestinationBuilding != string.Empty)
-                selectedBuilings.Add(StringHelpers.WrapInSingleQuotes(selectedDestinationBuilding));
+            List<string> selectedBuilings = new List<string>();
+            if (!string.IsNullOrEmpty(selectedStartBuilding))
+                selectedBuilings.Add(selectedStartBuilding.WrapInSingleQuotes());
+            if (!string.IsNullOrEmpty(selectedDestinationBuilding))
+                selectedBuilings.Add(selectedDestinationBuilding.WrapInSingleQuotes());
 
             // Set the solid fill buildings definition query to exclude selected buildings
             var excludedBuildings = selectedBuilings.Count() == 0
@@ -247,25 +365,25 @@ namespace WayFinder
         private void UpdateRoomsDefinitionQuery()
         {
             // Escape single quotes
-            var selectedStartBuilding = StringHelpers.EscapeSingleQuotedString(StartBuildingSelection.SelectedValue);
-            var selectedDestinationBuilding = StringHelpers.EscapeSingleQuotedString(DestionationBuildingSelection.SelectedValue);
+            var selectedStartBuilding = SelectedStartBuilding.EscapeSingleQuotes();
+            var selectedDestinationBuilding = SelectedDestinationBuilding.EscapeSingleQuotes();
 
             // Set the floors definition query to only inlcude buildings and floor from the relevant drop downs
             string startFloorQuery = "";
-            if (selectedStartBuilding != string.Empty)
+            if (!string.IsNullOrEmpty(selectedStartBuilding))
             {
-                startFloorQuery = "(BNAME = " + StringHelpers.WrapInSingleQuotes(selectedStartBuilding);
-                if (StartBuildingFloorSelection.SelectedKey != -1)
-                    startFloorQuery += " AND FLOOR = " + StartBuildingFloorSelection.SelectedKey;
+                startFloorQuery = "(BNAME = " + selectedStartBuilding.WrapInSingleQuotes();
+                if (SelectedStartBuildingFloor != -1)
+                    startFloorQuery += " AND FLOOR = " + SelectedStartBuildingFloor;
                 startFloorQuery += ")";
             }
 
             string destinationFloorQuery = "";
-            if (selectedDestinationBuilding != string.Empty)
+            if (!string.IsNullOrEmpty(selectedDestinationBuilding))
             {
-                destinationFloorQuery = "(BNAME = " + StringHelpers.WrapInSingleQuotes(selectedDestinationBuilding);
-                if (DestinationBuildingFloorSelection.SelectedKey != -1)
-                    destinationFloorQuery += " AND FLOOR = " + DestinationBuildingFloorSelection.SelectedKey;
+                destinationFloorQuery = "(BNAME = " + selectedDestinationBuilding.WrapInSingleQuotes();
+                if (SelectedDestinationBuildingFloor != -1)
+                    destinationFloorQuery += " AND FLOOR = " + SelectedDestinationBuildingFloor;
                 destinationFloorQuery += ")";
             }
 
@@ -299,11 +417,11 @@ namespace WayFinder
             var buildingOptions = await _buildingOutlinesSolidLayer.FeatureTable.QueryFeaturesAsync(queryParams);
 
             SortedDictionary<string, string> buildings = buildingOptions
-                .ToDictionary(building => building.Attributes["GUID"].ToString(), building => building.Attributes["BNAME"].ToString())
+                .ToDictionary(building => building.Attributes["BNAME"].ToString(), building => building.Attributes["BNAME"].ToString())
                 .ToSortedDictionary();
 
-            StartBuildingSelection.Options = buildings;
-            DestionationBuildingSelection.Options = buildings;
+            StartBuildingOptions = buildings;
+            DestinationBuildingOptions = buildings;
         }
 
         /// <summary>
@@ -497,7 +615,7 @@ namespace WayFinder
         /// </summary>
         /// <param name="buildingName">Name of the building</param>
         /// <returns></returns>
-        private static async Task<List<Feature>> QueryBuildingOutlines(string buildingName)
+        private async Task<List<Feature>> QueryBuildingOutlines(string buildingName)
         {
             // Set the query parameter to select the building with the same name
             var query = QueryHelpers.BuildBuildingNameQueryParameters(buildingName);
@@ -513,7 +631,7 @@ namespace WayFinder
         /// </summary>
         /// <param name="features">Input features</param>
         /// <returns></returns>
-        private static async Task<Envelope> GetSelectionEnvelope(IEnumerable<Feature> features)
+        private async Task<Envelope> GetSelectionEnvelope(IEnumerable<Feature> features)
         {
             if (features.Count() == 0)
                 throw new Exception("No input futres to generate envelope");
@@ -534,16 +652,16 @@ namespace WayFinder
             return envelopeBuilder.Extent;
         }
 
-        internal static async Task SetViewpointElements(FeatureQueryResult selectedBuilding, BuildingType buildingType = BuildingType.None)
+        private async Task SetViewpointElements()
         {
             // Initialize envelope features
             IEnumerable<Feature> features = new List<Feature>();
 
             // Get starting features
-            IEnumerable<Feature> startingFeatures = await QueryBuildingOutlines(StartBuildingSelection.SelectedValue);
+            IEnumerable<Feature> startingFeatures = await QueryBuildingOutlines(SelectedStartBuilding.EscapeSingleQuotes());
 
             // Get destination features
-            IEnumerable<Feature> destinationFeatures = await QueryBuildingOutlines(DestionationBuildingSelection.SelectedValue);
+            IEnumerable<Feature> destinationFeatures = await QueryBuildingOutlines(SelectedDestinationBuilding.EscapeSingleQuotes());
 
             // Add starting and destination features to list
             features = features.Concat(startingFeatures);
@@ -556,7 +674,11 @@ namespace WayFinder
             // Calculate envelope of features
             Envelope envelope = await GetSelectionEnvelope(features);
 
+            // Set the envelope property, which will trigger the SceneView to animate
             Envelope = envelope;
+
+            // Update the definition queries to show the appropriate features
+            UpdateBuildingsDefinitionQueries();
 
             // Set the list options for the building rooms and floor
             if (startingFeatures.Count() > 0)
@@ -577,7 +699,7 @@ namespace WayFinder
         /// <param name="startingFeatures">List of building features to build the list off of</param>
         /// <param name="buildingType">The building type, which determines which list to populate</param>
         /// <returns></returns>
-        private static async Task SetBuildingFloorOptions(IEnumerable<Feature> buildingFeatures, BuildingType buildingType)
+        private async Task SetBuildingFloorOptions(IEnumerable<Feature> buildingFeatures, BuildingType buildingType)
         {
             // Get the selected building feature
             var selectedBuilding = buildingFeatures.First();
@@ -608,9 +730,9 @@ namespace WayFinder
 
             // Set the appropriate value
             if (buildingType == BuildingType.Start)
-                StartBuildingFloorSelection.Options = floors;
+                StartBuildingFloorOptions = floors;
             else
-                DestinationBuildingFloorSelection.Options = floors;
+                DestinationBuildingFloorOptions = floors;
         }
 
         /// <summary>
@@ -618,12 +740,12 @@ namespace WayFinder
         /// </summary>
         /// <param name="buildingType"></param>
         /// <returns></returns>
-        private static async Task SetRoomOptions(BuildingType buildingType)
+        private async Task SetRoomOptions(BuildingType buildingType)
         {
             // Build the query
             var query = QueryHelpers.BuildBuildingNameQueryParameters(buildingType == BuildingType.Start
-                ? StartBuildingSelection.SelectedValue
-                : DestionationBuildingSelection.SelectedValue
+                ? SelectedStartBuilding.EscapeSingleQuotes()
+                : SelectedDestinationBuilding.EscapeSingleQuotes()
             );
 
             // Query the rooms layer
@@ -632,7 +754,7 @@ namespace WayFinder
             // Select the attributes and project them into the proper format string
             SortedDictionary<string, string> rooms = roomsResult
                 .Where(room => !room.Attributes["ROOMTYPE"].ToString().Contains("Outline"))
-                .ToDictionary(room => room.Attributes["ROOMGUID"].ToString(), room =>
+                .ToDictionary(room => room.Attributes["GUID"].ToString(), room =>
                 {
                     var roomString = "";
                     var attr = room.Attributes;
@@ -652,9 +774,9 @@ namespace WayFinder
 
             // Set the property
             if (buildingType == BuildingType.Start)
-                StartBuildingRoomSelection.Options = rooms;
+                StartBuildingRoomOptions = rooms;
             else
-                DestinationBuildingRoomSelection.Options = rooms;
+                DestinationBuildingRoomOptions = rooms;
         }
 
         #endregion

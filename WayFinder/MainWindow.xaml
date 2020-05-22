@@ -16,35 +16,36 @@
         <!-- Menu -->
         <local:MenuWrapperControl VerticalAlignment="Top"
                                   HorizontalAlignment="Left"
+                                  x:Name="MenuWrapper"
                                   Panel.ZIndex="1">
             <StackPanel DataContext="{Binding SceneViewModel}">
                 <TextBlock Text="Select a starting building" Style="{StaticResource MenuText}"/>
-                <ComboBox ItemsSource="{Binding StartBuildingSelection.Options}"
+                <ComboBox ItemsSource="{Binding Path=StartBuildingOptions}"
                           DisplayMemberPath="Value"
                           SelectedValuePath="Key"
-                          SelectedValue="{Binding StartBuildingSelection.Selectedkey, Mode=TwoWay}" />
+                          SelectedValue="{Binding SelectedStartBuilding, Mode=TwoWay}" />
 
                 <TextBlock Text="Select a starting room" Style="{StaticResource MenuText}"/>
-                <ComboBox ItemsSource="{Binding StartBuildingRoomSelection.Options}"
+                <ComboBox ItemsSource="{Binding StartBuildingRoomOptions}"
                           DisplayMemberPath="Value"
                           SelectedValuePath="Key"
-                          SelectedValue="{Binding StartBuildingRoomSelection.Selectedkey, Mode=TwoWay}" />
+                          SelectedValue="{Binding SelectedStartRoom, Mode=TwoWay}" />
                 
                 <Border BorderBrush="{StaticResource BackgroundSecondaryBrush}"
                         BorderThickness="0 1"
                         Margin="0 8"/>
 
                 <TextBlock Text="Select a destination building" Style="{StaticResource MenuText}"/>
-                <ComboBox ItemsSource="{Binding DestionationBuildingSelection.Options}"
+                <ComboBox ItemsSource="{Binding DestinationBuildingOptions}"
                           DisplayMemberPath="Value"
                           SelectedValuePath="Key"
-                          SelectedValue="{Binding DestionationBuildingSelection.Selectedkey, Mode=TwoWay}" />
+                          SelectedValue="{Binding SelectedDestinationBuilding, Mode=TwoWay}" />
 
                 <TextBlock Text="Select a destination room" Style="{StaticResource MenuText}"/>
-                <ComboBox ItemsSource="{Binding DestinationBuildingRoomSelection.Options}"
+                <ComboBox ItemsSource="{Binding DestinationBuildingRoomOptions}"
                           DisplayMemberPath="Value"
                           SelectedValuePath="Key"
-                          SelectedValue="{Binding DestinationBuildingRoomSelection.Selectedkey, Mode=TwoWay}" />
+                          SelectedValue="{Binding SelectedDestinationRoom, Mode=TwoWay}" />
                 
                 <Button Content="Clear" Command="{Binding ResetCommand}" Margin="16"/>
             </StackPanel>

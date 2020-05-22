@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Windows.Input;
 using System.Windows.Threading;
 
 namespace WayFinder
@@ -27,7 +28,7 @@ namespace WayFinder
         /// </summary>
         protected SortedDictionary<TKey, TValue> _options { get; set; }
 
-        protected TKey _selectedKey { get; set; }
+        protected TKey _selectedKey { get; set; } = default;
 
         #endregion
 
@@ -66,8 +67,8 @@ namespace WayFinder
 
         #region Protected Methods
 
-        protected virtual void CallAfterOptionsSet() { }
-        protected virtual void CallAfterOptionSelected() { }
+        public abstract void CallAfterOptionsSet();
+        public abstract void CallAfterOptionSelected();
 
         #endregion
 

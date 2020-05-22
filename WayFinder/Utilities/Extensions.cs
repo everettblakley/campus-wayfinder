@@ -18,5 +18,30 @@ namespace WayFinder
         {
             return new SortedDictionary<TKey, TValue>(existing);
         }
+
+        /// <summary>
+        /// Return the input string wrapped in single quotes
+        /// </summary>
+        /// <param name="inputString"></param>
+        /// <returns></returns>
+        public static string WrapInSingleQuotes(this string inputString)
+        {
+            if (inputString == null)
+                return inputString;
+            return "'" + inputString + "'";
+        }
+
+        /// <summary>
+        /// Replaces any single quotes (') with the escaped version ('')
+        /// </summary>
+        /// <param name="inputString"></param>
+        /// <returns></returns>
+        public static string EscapeSingleQuotes(this string inputString)
+        {
+            if (inputString == null)
+                return inputString;
+
+            return inputString.Replace("'", "''");
+        }
     }
 }
