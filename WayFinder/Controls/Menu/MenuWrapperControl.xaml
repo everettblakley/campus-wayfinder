@@ -17,9 +17,11 @@
 
 
                 <Border Background="{StaticResource BackgroundPrimaryBrush}"
-                Grid.Column="0"
-                Padding="16"
-                CornerRadius="0 0 24 0">
+                        BorderBrush="{StaticResource BackgroundSecondaryBrush}"
+                        BorderThickness="0 0 2 2"
+                        Grid.Column="0"
+                        Padding="16"
+                        CornerRadius="0 0 24 0">
 
                     <StackPanel>
                         <!-- Static menu header -->

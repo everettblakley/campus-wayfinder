@@ -41,7 +41,7 @@ namespace WayFinder
         /// <summary>
         /// Private variable to show no features in a layer
         /// </summary>
-        private string _showNoFeaturesQuery = "FID IS NULL";
+        private static string _showNoFeaturesQuery = "OBJECTID IS NULL";
 
         #endregion
 
@@ -90,6 +90,11 @@ namespace WayFinder
         /// The rooms feature layer
         /// </summary>
         private static FeatureLayer _roomsLayer { get; set; }
+        
+        /// <summary>
+        /// The endpoints feature layer
+        /// </summary>
+        private static FeatureTable _endpointsTable { get; set; }
 
         #endregion
 
@@ -115,8 +120,8 @@ namespace WayFinder
 
         private SortedDictionary<int, string> _startBuildingFloorOptions { get; set; }
         private SortedDictionary<int, string> _destinationBuildingFloorOptions { get; set; }
-        private int _selectedStartFloorKey { get; set; }
-        private int _selectedDestinationFloorKey { get; set; }
+        private int _selectedStartFloorKey { get; set; } = -1;
+        private int _selectedDestinationFloorKey { get; set; } = -1;
 
         #endregion
 
@@ -288,6 +293,7 @@ namespace WayFinder
             set
             {
                 _selectedStartFloorKey = value;
+                Dispatcher.CurrentDispatcher.InvokeAsync(() => UpdateRoomsDefinitionQuery());
             }
         }
         public int SelectedDestinationBuildingFloor
@@ -296,6 +302,7 @@ namespace WayFinder
             set
             {
                 _selectedDestinationFloorKey = value;
+                Dispatcher.CurrentDispatcher.InvokeAsync(() => UpdateRoomsDefinitionQuery());
             }
         }
 
@@ -441,6 +448,7 @@ namespace WayFinder
                 await LoadWireBuidlingOutlines();
                 await LoadSolidBuildingOutlines();
                 await LoadRooms();
+                await LoadEndpoints();
 
                 // Clear the layers from the scene
                 Scene.OperationalLayers.Clear();
@@ -508,7 +516,7 @@ namespace WayFinder
             _buildingOutlinesWireLayer.RenderingMode = FeatureRenderingMode.Dynamic;
 
             // Create a new simple line symbol for the building outlines
-            SimpleLineSymbol buildingOutlineLineSymbol = new SimpleLineSymbol(SimpleLineSymbolStyle.Solid, Color.Tan, 1);
+            SimpleLineSymbol buildingOutlineLineSymbol = new SimpleLineSymbol(SimpleLineSymbolStyle.Solid, Color.DarkGray, 1);
 
             // Create a new simple no fill symbol for the wire building outlines
             SimpleFillSymbol buildingOutlineNoFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Null, Color.Empty, buildingOutlineLineSymbol);
@@ -524,7 +532,7 @@ namespace WayFinder
             _buildingOutlinesWireLayer.Renderer = wireRenderer;
 
             // Hide all wire buildings at first
-            _buildingOutlinesWireLayer.DefinitionExpression = "OBJECTID IS NULL";
+            _buildingOutlinesWireLayer.DefinitionExpression = _showNoFeaturesQuery;
 
             // Load the layer, if not done already
             await _buildingOutlinesWireLayer.LoadAsync();
@@ -574,7 +582,18 @@ namespace WayFinder
             _roomsLayer.SceneProperties.SurfacePlacement = SurfacePlacement.Absolute;
 
             // Set the initial definition query to show none of the rooms
-            _roomsLayer.DefinitionExpression = "OBJECTID IS NULL";
+            _roomsLayer.DefinitionExpression = _showNoFeaturesQuery;
+        }
+
+        /// <summary>
+        /// Load the endpoints feature layer. We won't be displaying it, so 
+        /// </summary>
+        /// <returns></returns>
+        private async Task LoadEndpoints()
+        {
+            var enpointsLayer = await LoadFeatureLayer(Shapefiles.EndpointsShapefile);
+
+            _endpointsTable = enpointsLayer.FeatureTable;
         }
 
         /// <summary>
@@ -708,7 +727,7 @@ namespace WayFinder
             var buildingName = selectedBuilding.Attributes["BNAME"].ToString();
 
             // Get the query for the building name
-            var query = QueryHelpers.BuildBuildingNameQueryParameters(buildingName);
+            var query = QueryHelpers.BuildBuildingNameQueryParameters(buildingName.EscapeSingleQuotes());
 
             // Get the rooms for the selected building
             var roomsForBuilding = await _roomsLayer.FeatureTable.QueryFeaturesAsync(query);
@@ -749,12 +768,12 @@ namespace WayFinder
             );
 
             // Query the rooms layer
-            var roomsResult = await _roomsLayer.FeatureTable.QueryFeaturesAsync(query);
+            var endpointResults = await _endpointsTable.QueryFeaturesAsync(query);
 
             // Select the attributes and project them into the proper format string
-            SortedDictionary<string, string> rooms = roomsResult
+            SortedDictionary<string, string> rooms = endpointResults
                 .Where(room => !room.Attributes["ROOMTYPE"].ToString().Contains("Outline"))
-                .ToDictionary(room => room.Attributes["GUID"].ToString(), room =>
+                .ToDictionary(room => room.Attributes["ROOMGUID"].ToString(), room =>
                 {
                     var roomString = "";
                     var attr = room.Attributes;

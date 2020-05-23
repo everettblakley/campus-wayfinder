@@ -52,16 +52,16 @@
 
         </local:MenuWrapperControl>
 
-        <!--
         <Border VerticalAlignment="Center"
                 HorizontalAlignment="Right"
-                Background="{StaticResource BackgroundListBrush}"
+                Background="{StaticResource BackgroundPrimaryBrush}"
                 Padding="16"
-                BorderBrush="{StaticResource BackgroundPrimaryBrush}"
+                BorderBrush="{StaticResource BackgroundSecondaryBrush}"
                 BorderThickness="2 2 0 2"
                 CornerRadius="8 0 0 8"
-                Panel.ZIndex="1"
+                Panel.ZIndex="2"
                 DataContext="{Binding SceneViewModel}">
+            
             <StackPanel>
                 <StackPanel Visibility="{Binding SelectedStartBuilding, Converter={local:StringToVisibilityConverter}}"
                             Margin="0 8">
@@ -69,7 +69,7 @@
                            HorizontalAlignment="Left"
                            FontSize="{StaticResource FontSizeRegular}"
                            Foreground="{StaticResource ForegroundVeryDarkBrush}" />
-                    <ComboBox ItemsSource="{Binding StartingBuildingFloorOptions}"
+                    <ComboBox ItemsSource="{Binding StartBuildingFloorOptions}"
                           DisplayMemberPath="Value"
                           SelectedValuePath="Key"
                           SelectedValue="{Binding SelectedStartBuildingFloor, Mode=TwoWay}" />
@@ -88,7 +88,6 @@
 
             </StackPanel>
         </Border>
-        -->
 
 
         <!-- Maps -->

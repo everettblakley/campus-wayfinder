@@ -74,5 +74,10 @@ namespace WayFinder
         /// The shapefile for the camera positions for each of the buildings in the <see cref="BuildingOutlinesShapefile"/>
         /// </summary>
         public static readonly string CameraPositionsShapefile = "BuildingCameraPositions.shp";
+
+        /// <summary>
+        /// Shapefile for the available endpoints for the routing service
+        /// </summary>
+        public static readonly string EndpointsShapefile = "Endpoints.shp";
     }
 }
