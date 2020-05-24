@@ -1,6 +1,7 @@
 ﻿using Esri.ArcGISRuntime.Data;
 using Esri.ArcGISRuntime.Geometry;
 using Esri.ArcGISRuntime.Mapping;
+using Esri.ArcGISRuntime.Portal;
 using Esri.ArcGISRuntime.Symbology;
 using Esri.ArcGISRuntime.UI;
 using System;
@@ -150,7 +151,9 @@ namespace WayFinder
             set { _scene = value; }
         }
 
-        public FeatureLayer BuidlingOutlines => _buildingOutlinesSolidLayer;
+        public FeatureLayer BuidlingOutlinesLayer => _buildingOutlinesSolidLayer;
+        public FeatureLayer RoomsLayer => _roomsLayer;
+
         #endregion
 
         #region Public SceneView Properties
@@ -271,6 +274,7 @@ namespace WayFinder
                 Dispatcher.CurrentDispatcher.InvokeAsync(async () => await SetViewpointOnRoomSelected(_selectedDestinationRoomKey, BuildingType.Destination));
             }
         }
+
         #endregion
 
         #region Public Floor Selection Properties
@@ -329,7 +333,7 @@ namespace WayFinder
 
             // Construct the route endpoints graphics overlay
             _routeEndpointGraphics = new GraphicsOverlay();
-            _routeEndpointGraphics.SceneProperties.SurfacePlacement = SurfacePlacement.DrapedBillboarded;
+            _routeEndpointGraphics.SceneProperties.SurfacePlacement = SurfacePlacement.Absolute;
 
             // Ad the route endpoints graphics to the collection
             _graphicsOverlays.Add(_routeEndpointGraphics);
@@ -474,7 +478,7 @@ namespace WayFinder
                 //GraphicsOverlay = new GraphicsOverlay();
 
                 // Set the base map
-                //Scene.Basemap = Basemap.CreateTopographic();
+                Scene.Basemap = Basemap.CreateTopographic();
 
                 // Load the required data
                 await LoadWireBuidlingOutlines();
@@ -517,10 +521,10 @@ namespace WayFinder
             _buildingOutlinesSolidLayer.RenderingMode = FeatureRenderingMode.Dynamic;
 
             // Create a new simple line symbol for the building outlines
-            SimpleLineSymbol buildingOutlineLineSymbol = new SimpleLineSymbol(SimpleLineSymbolStyle.Solid, Color.Tan, 1);
+            SimpleLineSymbol buildingOutlineLineSymbol = new SimpleLineSymbol(SimpleLineSymbolStyle.Solid, Color.FromArgb(255, 166, 145, 111), 1);
 
             // Create a new simple fill symbol for the solid building outlines
-            SimpleFillSymbol buildingOutlineFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid, Color.Moccasin, buildingOutlineLineSymbol);
+            SimpleFillSymbol buildingOutlineFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid, Color.FromArgb(220, 211, 184, 140) , buildingOutlineLineSymbol);
 
             // Create a new simple renderer for the solid building outlines layers
             SimpleRenderer solidRenderer = new SimpleRenderer(buildingOutlineFillSymbol);
@@ -578,8 +582,10 @@ namespace WayFinder
         {
             _roomsLayer = await LoadFeatureLayer(Shapefiles.RoomsShapefile);
 
+            var alpha = 175;
+
             // Create a line symbol for the rooms
-            SimpleLineSymbol roomLine = new SimpleLineSymbol(SimpleLineSymbolStyle.Solid, Color.DarkGray, 1);
+            SimpleLineSymbol roomLine = new SimpleLineSymbol(SimpleLineSymbolStyle.Solid, Color.FromArgb(alpha, 51, 51, 51), 1);
 
             // Create unique values renderer
             UniqueValueRenderer renderer = new UniqueValueRenderer();
@@ -588,12 +594,13 @@ namespace WayFinder
             renderer.FieldNames.Add("ROOMTYPE");
 
             // Define unique value labels
-            var officeFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid, Color.Blue, roomLine);
-            var labFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid, Color.GreenYellow, roomLine);
-            var outlineFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Null, Color.Empty, roomLine);
-            var bathroomFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid, Color.IndianRed, roomLine);
-            var classroomFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid, Color.Orange, roomLine);
-            var meetingRoomFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid, Color.PeachPuff, roomLine);
+            var outlineFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Null,        Color.Empty, roomLine);
+            var officeFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid,        Color.FromArgb(alpha, 141, 160, 203), roomLine);
+            var labFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid,           Color.FromArgb(alpha, 252, 141,  98), roomLine);
+            var bathroomFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid,      Color.FromArgb(alpha, 231, 138, 195), roomLine);
+            var classroomFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid,     Color.FromArgb(alpha, 102, 194, 165), roomLine);
+            var meetingRoomFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid,   Color.FromArgb(alpha, 166, 216,  84), roomLine);
+            var otherFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid,         Color.FromArgb(alpha, 255, 217,  47), roomLine);
 
             // Add values to the renderer
             // (label, description, symbol, attribute)
@@ -603,6 +610,7 @@ namespace WayFinder
             renderer.UniqueValues.Add(new UniqueValue("Classroom", "Classroom", classroomFillSymbol, "Classroom"));
             renderer.UniqueValues.Add(new UniqueValue("Meeting Room", "Meeting", meetingRoomFillSymbol, "Meeting"));
             renderer.UniqueValues.Add(new UniqueValue("Lab", "Lab", labFillSymbol, "Lab"));
+            renderer.UniqueValues.Add(new UniqueValue("Other", "Other", otherFillSymbol, "Other"));
 
             // Set default symbol style
             var defaultFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Null, Color.Empty, new SimpleLineSymbol());
@@ -699,20 +707,14 @@ namespace WayFinder
             if (roomFeatures.Count() < 1)
             {
                 MessageBox.Show(string.Format("Could not find room with ID {0}", roomGUID), "Something went wrong");
-                Debugger.Break();
+                return;
             }
-
-            // Get the envelope for the selected rooms
-            var envelope = await GetSelectionEnvelope(roomFeatures);
 
             // Get the first room
             var room = roomFeatures.First();
 
             // Add it to the layer selection of the _roomsLayer
             _roomsLayer.SelectFeature(room);
-
-            // Set the viewpoint envelope to the room
-            //Envelope = envelope;
 
             // Set the marker for the room
             await SetRouteMarkerGraphic(roomGUID, buildingType);
@@ -919,7 +921,6 @@ namespace WayFinder
                 var filteredEnpoints = endpointResults.Where(room => !string.IsNullOrEmpty(room.Attributes["ROOMGUID"].ToString()))
                         .Distinct(new FeatureCompararer("ROOMGUID"))
                         .OrderByDescending(f => f.Attributes["ISDEFAULT"])
-                        .ThenByDescending(f => f.Attributes["FAVOURITE"])
                         .ThenBy(f => f.Attributes["ROOMNUM"])
                         .ThenBy(f => f.Attributes["FID"]);
 
@@ -958,8 +959,11 @@ namespace WayFinder
                 // Set the room options property
                 if (buildingType == BuildingType.Start)
                 {
-                    _selectedStartRoomKey = defaultRoom;
-                    await SetRouteMarkerGraphic(defaultRoom, BuildingType.Start);
+                    if (string.IsNullOrEmpty(_selectedStartRoomKey))
+                    {
+                        _selectedStartRoomKey = defaultRoom;
+                        await SetRouteMarkerGraphic(defaultRoom, BuildingType.Start);
+                    }
                     StartBuildingRoomOptions = rooms;
                 }
                 else
@@ -997,4 +1001,3 @@ namespace WayFinder
         }
     }
 }
-

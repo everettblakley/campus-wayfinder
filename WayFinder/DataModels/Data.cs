@@ -24,7 +24,7 @@ namespace WayFinder
         /// <summary>
         /// Url for the basemap
         /// </summary>
-        public static readonly string BasemapUrl = "https://u-of-l.maps.arcgis.com/home/item.html?id=f23fd5e5ac59440ab8232459ffb71135";
+        public static readonly string BasemapUrl = "https://u-of-l.maps.arcgis.com/home/item.html?id=05dc0075e8f14b2faef45c4d29ee6de8";
 
         /// <summary>
         /// Url for the elevation tile service
