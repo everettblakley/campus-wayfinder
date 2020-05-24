@@ -78,21 +78,18 @@ namespace WayFinder
     /// <summary>
     /// Attached property to display graphics onto a SceneView
     /// </summary>
-    public class SceneGraphicsOverlayProperty : BaseAttachedProperty<SceneGraphicsOverlayProperty, GraphicsOverlay>
+    public class SceneGraphicsOverlayProperty : BaseAttachedProperty<SceneGraphicsOverlayProperty, GraphicsOverlayCollection>
     {
         public override void OnValueChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
         {
             if (!(sender is SceneView sceneView))
                 return;
 
-            // Case the args to graphics overlay
-            var graphics = (GraphicsOverlay)e.NewValue;
+            // Cast the args to graphics overlay collection
+            var graphics = (GraphicsOverlayCollection)e.NewValue;
 
-            // Clear the old graphics
-            sceneView.GraphicsOverlays.Clear();
-
-            // Add the new graphics
-            sceneView.GraphicsOverlays.Add(graphics);
+            // Add the new graphics overlap collection
+            sceneView.GraphicsOverlays = graphics;
         }
     }
 }

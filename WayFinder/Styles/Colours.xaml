@@ -26,4 +26,8 @@
     <Color x:Key="ForegroundDark" >#BDBDBD</Color>
     <SolidColorBrush x:Key="ForegroundDarkBrush" Color="{StaticResource ForegroundDark}" />
 
+    <Color x:Key="UlethGold" >#FFD500</Color>
+    <SolidColorBrush x:Key="UlethGoldBrush" Color="{StaticResource UlethGold}" />
+    
+
 </ResourceDictionary>

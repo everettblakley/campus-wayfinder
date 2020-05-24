@@ -83,5 +83,10 @@ namespace WayFinder
                 MessageBox.Show(ex.ToString(), "Error");
             }
         }
+
+        private void CheckBox_Checked(object sender, RoutedEventArgs e)
+        {
+
+        }
     }
 }

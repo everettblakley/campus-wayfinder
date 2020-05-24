@@ -17,78 +17,128 @@
         <local:MenuWrapperControl VerticalAlignment="Top"
                                   HorizontalAlignment="Left"
                                   x:Name="MenuWrapper"
+                                  Width="350"
                                   Panel.ZIndex="1">
-            <StackPanel DataContext="{Binding SceneViewModel}">
-                <TextBlock Text="Select a starting building" Style="{StaticResource MenuText}"/>
-                <ComboBox ItemsSource="{Binding Path=StartBuildingOptions}"
+            <StackPanel>
+                <!-- Starting Building controls -->
+                <StackPanel DataContext="{Binding SceneViewModel}">
+                    <TextBlock Text="Select a starting building" Style="{StaticResource MenuText}"/>
+                    <ComboBox ItemsSource="{Binding Path=StartBuildingOptions}"
                           DisplayMemberPath="Value"
                           SelectedValuePath="Key"
                           SelectedValue="{Binding SelectedStartBuilding, Mode=TwoWay}" />
 
-                <TextBlock Text="Select a starting room" Style="{StaticResource MenuText}"/>
-                <ComboBox ItemsSource="{Binding StartBuildingRoomOptions}"
+                    <TextBlock Text="Select a starting room" Style="{StaticResource MenuText}"/>
+                    <ComboBox ItemsSource="{Binding StartBuildingRoomOptions}"
                           DisplayMemberPath="Value"
                           SelectedValuePath="Key"
                           SelectedValue="{Binding SelectedStartRoom, Mode=TwoWay}" />
-                
+
+                    <StackPanel Visibility="{Binding SelectedStartBuilding, Converter={local:StringToVisibilityConverter}}">
+                        <TextBlock Text="Select Starting Building Floors" 
+                           HorizontalAlignment="Left"
+                           FontSize="{StaticResource FontSizeRegular}"
+                           Foreground="{StaticResource ForegroundLightBrush}" />
+                        <ComboBox ItemsSource="{Binding StartBuildingFloorOptions}"
+                          DisplayMemberPath="Value"
+                          SelectedValuePath="Key"
+                          SelectedValue="{Binding SelectedStartBuildingFloor, Mode=TwoWay}" />
+                    </StackPanel>
+                </StackPanel>
+
                 <Border BorderBrush="{StaticResource BackgroundSecondaryBrush}"
                         BorderThickness="0 1"
-                        Margin="0 8"/>
+                        Margin="0 16 0 8"/>
 
-                <TextBlock Text="Select a destination building" Style="{StaticResource MenuText}"/>
-                <ComboBox ItemsSource="{Binding DestinationBuildingOptions}"
+                <!-- Destination building controls -->
+                <StackPanel DataContext="{Binding SceneViewModel}">
+                    <TextBlock Text="Select a destination building" Style="{StaticResource MenuText}"/>
+                    <ComboBox ItemsSource="{Binding DestinationBuildingOptions}"
                           DisplayMemberPath="Value"
                           SelectedValuePath="Key"
                           SelectedValue="{Binding SelectedDestinationBuilding, Mode=TwoWay}" />
 
-                <TextBlock Text="Select a destination room" Style="{StaticResource MenuText}"/>
-                <ComboBox ItemsSource="{Binding DestinationBuildingRoomOptions}"
+                    <TextBlock Text="Select a destination room" Style="{StaticResource MenuText}"/>
+                    <ComboBox ItemsSource="{Binding DestinationBuildingRoomOptions}"
                           DisplayMemberPath="Value"
                           SelectedValuePath="Key"
                           SelectedValue="{Binding SelectedDestinationRoom, Mode=TwoWay}" />
-                
-                <Button Content="Clear" Command="{Binding ResetCommand}" Margin="16"/>
-            </StackPanel>
 
-        </local:MenuWrapperControl>
-
-        <Border VerticalAlignment="Center"
-                HorizontalAlignment="Right"
-                Background="{StaticResource BackgroundPrimaryBrush}"
-                Padding="16"
-                BorderBrush="{StaticResource BackgroundSecondaryBrush}"
-                BorderThickness="2 2 0 2"
-                CornerRadius="8 0 0 8"
-                Panel.ZIndex="2"
-                DataContext="{Binding SceneViewModel}">
-            
-            <StackPanel>
-                <StackPanel Visibility="{Binding SelectedStartBuilding, Converter={local:StringToVisibilityConverter}}"
-                            Margin="0 8">
-                    <TextBlock Text="Select Starting Building Floors" 
+                    <StackPanel Visibility="{Binding SelectedDestinationBuilding, Converter={local:StringToVisibilityConverter}}">
+                        <TextBlock Text="Select Destination Building Floors" 
                            HorizontalAlignment="Left"
                            FontSize="{StaticResource FontSizeRegular}"
-                           Foreground="{StaticResource ForegroundVeryDarkBrush}" />
-                    <ComboBox ItemsSource="{Binding StartBuildingFloorOptions}"
-                          DisplayMemberPath="Value"
-                          SelectedValuePath="Key"
-                          SelectedValue="{Binding SelectedStartBuildingFloor, Mode=TwoWay}" />
-                </StackPanel>
-                <StackPanel Visibility="{Binding SelectedDestinationBuilding, Converter={local:StringToVisibilityConverter}}"
-                            Margin="0 8">
-                    <TextBlock Text="Select Destination Building Floors" 
-                           HorizontalAlignment="Left"
-                           FontSize="{StaticResource FontSizeRegular}"
-                           Foreground="{StaticResource ForegroundVeryDarkBrush}" />
-                    <ComboBox ItemsSource="{Binding DestinationBuildingFloorOptions}"
+                           Foreground="{StaticResource ForegroundLightBrush}" />
+                        <ComboBox ItemsSource="{Binding DestinationBuildingFloorOptions}"
                           DisplayMemberPath="Value"
                           SelectedValuePath="Key"
                           SelectedValue="{Binding SelectedDestinationBuildingFloor, Mode=TwoWay}" />
+                    </StackPanel>
                 </StackPanel>
 
-            </StackPanel>
-        </Border>
+                <Border BorderBrush="{StaticResource BackgroundSecondaryBrush}"
+                        BorderThickness="0 1"
+                        Margin="0 16"/>
 
+                <!-- Scene data controls -->
+                <Border>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Button Grid.Column="0" 
+                                Content="Zoom to Route" 
+                                Command="{Binding ZoomToRouteCommand}" 
+                                Padding="8 4" Margin="0 0 8 0"/>
+                        <Button Grid.Column="1" 
+                                Content="Clear" 
+                                Command="{Binding ClearCommand}" Padding="8 4"/>
+
+                    </Grid>
+                </Border>
+
+                <!-- Route controls -->
+                <Grid Visibility="{Binding RoutingAvailable, Converter={local:BooleanToVisibilityConverter}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Border BorderBrush="{StaticResource BackgroundSecondaryBrush}"
+                        BorderThickness="0 1"
+                        Margin="0 16 0 8"/>
+                    
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Margin="0 0 0 16" Grid.Column="0">
+                            <Label Content="Restrictions" FontSize="{StaticResource FontSizeRegular}" Foreground="{StaticResource ForegroundLightBrush}"/>
+                            <RadioButton GroupName="Restrictions" IsChecked="True" Content="None" FontSize="{StaticResource FontSizeRegular}" Foreground="{StaticResource ForegroundLightBrush}"/>
+                            <RadioButton GroupName="Restrictions" Content="Avoid Stairs" FontSize="{StaticResource FontSizeRegular}" Foreground="{StaticResource ForegroundLightBrush}"/>
+                            <RadioButton GroupName="Restrictions" Content="Avoid Elevator" FontSize="{StaticResource FontSizeRegular}" Foreground="{StaticResource ForegroundLightBrush}"/>
+                        </StackPanel>
+
+                        <StackPanel Margin="0 0 0 16" Grid.Column="1">
+                            <Label Content="Routing Method" FontSize="{StaticResource FontSizeRegular}" Foreground="{StaticResource ForegroundLightBrush}"/>
+                            <RadioButton GroupName="RoutingMethod" IsChecked="True" Content="Fastest Route" FontSize="{StaticResource FontSizeRegular}" Foreground="{StaticResource ForegroundLightBrush}"/>
+                            <RadioButton GroupName="RoutingMethod" Content="Shortest Route" FontSize="{StaticResource FontSizeRegular}" Foreground="{StaticResource ForegroundLightBrush}"/>
+                        </StackPanel>
+
+                    </Grid>
+
+                    <Button Grid.Row="2" Content="Find Route" 
+                            Command="{Binding FindRouteCommand}" Padding="8 4"/>
+                </Grid>
+
+            </StackPanel>
+
+        </local:MenuWrapperControl>
 
         <!-- Maps -->
         <Grid>
@@ -100,7 +150,7 @@
                 local:CameraAttachedProperty.Value="{Binding SceneViewModel.Camera}"
                 local:SceneEnvelopeProperty.Value="{Binding SceneViewModel.Envelope}"
                 local:SceneLineSegmentProperty.Value="{Binding SceneViewModel.LineSegment}"
-                local:SceneGraphicsOverlayProperty.Value="{Binding SceneViewModel.GraphicsOverlay}"
+                local:SceneGraphicsOverlayProperty.Value="{Binding SceneViewModel.GraphicsOverlays}"
                 Grid.Row="0" Grid.ColumnSpan="2" />
 
             <Border Padding="8"

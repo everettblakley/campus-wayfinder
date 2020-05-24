@@ -18,6 +18,16 @@ namespace WayFinder
 
         public SceneViewModel SceneViewModel { get; set; }
 
+        public bool RoutingAvailable
+        {
+            get
+            {
+                var svm = SceneViewModel;
+                return !(string.IsNullOrEmpty(svm.SelectedStartBuilding) || string.IsNullOrEmpty(svm.SelectedDestinationBuilding) ||
+                    string.IsNullOrEmpty(svm.SelectedStartRoom) || string.IsNullOrEmpty(svm.SelectedDestinationRoom));
+            }
+        }
+
         /// <summary>
         /// The current menu
         /// </summary>
@@ -30,7 +40,17 @@ namespace WayFinder
         /// <summary>
         /// Command to clear the selected buildings
         /// </summary>
-        public ICommand ResetCommand { get; set; }
+        public ICommand ClearCommand { get; set; }
+
+        /// <summary>
+        /// Command to zoom to the approprate route features
+        /// </summary>
+        public ICommand ZoomToRouteCommand { get; set; }
+
+        /// <summary>
+        /// Command to compute and find the route
+        /// </summary>
+        public ICommand FindRouteCommand { get; set; }
 
         #endregion
 
@@ -41,14 +61,44 @@ namespace WayFinder
         /// </summary>
         public MainWindowViewModel()
         {
+            // Construct the SceneViewModel
             SceneViewModel = new SceneViewModel();
 
-            ResetCommand = new RelayCommand(() => SceneViewModel.Reset());
+            // Set up commands
+            ClearCommand = new RelayCommand(Clear);
+            ZoomToRouteCommand = new RelayCommand(PerformZoom);
+            FindRouteCommand = new RelayCommand(async () => await FindRouteAsync());
         }
 
         #endregion
 
         #region Private Members
+
+        /// <summary>
+        /// Method to perform requisite logic to clear the window
+        /// </summary>
+        private void Clear()
+        {
+            // Call the clear method on the SceneViewModel
+            SceneViewModel.Clear();
+        }
+
+        /// <summary>
+        /// Calls methods on the <see cref="SceneViewModel"/> to zoom to appropriate features
+        /// </summary>
+        private void PerformZoom()
+        {
+
+        }
+
+        /// <summary>
+        /// Calls the appropriate methods on the <see cref="SceneViewModel"/> to compute the route
+        /// </summary>
+        /// <returns></returns>
+        private async Task FindRouteAsync()
+        {
+            await Task.CompletedTask;
+        }
 
         #endregion
 

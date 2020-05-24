@@ -94,6 +94,7 @@
     <Compile Include="ValueConverters\BaseValueConverter.cs" />
     <Compile Include="ValueConverters\CameraToStringConverter.cs" />
     <Compile Include="ValueConverters\InverseBooleanConverter.cs" />
+    <Compile Include="ValueConverters\StringToVisibilityConverter - Copy.cs" />
     <Compile Include="ValueConverters\StringToVisibilityConverter.cs" />
     <Compile Include="ValueConverters\MenuItemTypeValueConverter.cs" />
     <Compile Include="ValueConverters\FeatureQueryToListConverter.cs" />

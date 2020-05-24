@@ -25,11 +25,13 @@
 
                     <StackPanel>
                         <!-- Static menu header -->
-                        <StackPanel Orientation="Horizontal" >
-                            <Image Source="/Images/uleth_logo.png" 
-                           VerticalAlignment="Center"
-                           Width="Auto" Height="50"
-                           Margin="16 0"/>
+                        <StackPanel Orientation="Horizontal" Margin="0 0 0 16">
+                            <TextBlock Text="{StaticResource FontAwesomeMapIcon}"
+                                       FontSize="{StaticResource FontSizeLarge}"
+                                       FontFamily="{StaticResource FontAwesomeSolid}"
+                                       Foreground="{StaticResource ForegroundVeryDarkBrush}"
+                                       VerticalAlignment="Center"
+                                       Margin="16 0"/>
 
                             <TextBlock Text="Campus WayFinder" 
                                FontSize="{StaticResource FontSizeLarge}"

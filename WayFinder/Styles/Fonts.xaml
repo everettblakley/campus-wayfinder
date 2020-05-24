@@ -26,5 +26,6 @@
     <system:String x:Key="FontAwesomeEmojiIcon">&#xf118;</system:String>
     <system:String x:Key="FontAwesomeChevron">&#xf078;</system:String>
     <system:String x:Key="FontAwesomeCaret">&#xf0d7;</system:String>
+    <system:String x:Key="FontAwesomeMapIcon">&#xf5a0;</system:String>
     
 </ResourceDictionary>

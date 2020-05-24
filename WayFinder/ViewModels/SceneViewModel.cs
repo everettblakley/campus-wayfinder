@@ -5,9 +5,9 @@ using Esri.ArcGISRuntime.Symbology;
 using Esri.ArcGISRuntime.UI;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
-using System.Security.RightsManagement;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
@@ -41,7 +41,7 @@ namespace WayFinder
         /// <summary>
         /// Private variable to show no features in a layer
         /// </summary>
-        private static string _showNoFeaturesQuery = "OBJECTID IS NULL";
+        private static string _showNoFeaturesExpression = "OBJECTID IS NULL";
 
         #endregion
 
@@ -70,7 +70,9 @@ namespace WayFinder
         /// <summary>
         /// Any graphics to be displayed on the scene
         /// </summary>
-        private GraphicsOverlay _graphicsOverlay { get; set; }
+        private GraphicsOverlayCollection _graphicsOverlays { get; set; }
+
+        private GraphicsOverlay _routeEndpointGraphics { get; set; }
 
         #endregion
 
@@ -90,7 +92,7 @@ namespace WayFinder
         /// The rooms feature layer
         /// </summary>
         private static FeatureLayer _roomsLayer { get; set; }
-        
+
         /// <summary>
         /// The endpoints feature layer
         /// </summary>
@@ -109,10 +111,10 @@ namespace WayFinder
 
         #region Private Room Properies
 
-        private SortedDictionary<string, string> _startBuildingRoomOptions { get; set; }
-        private SortedDictionary<string, string> _destinationBuildingRoomOptions { get; set; }
+        private Dictionary<string, string> _startBuildingRoomOptions { get; set; }
+        private Dictionary<string, string> _destinationBuildingRoomOptions { get; set; }
         private string _selectedStartRoomKey { get; set; }
-        private string _selectDestinationRoomKey { get; set; }
+        private string _selectedDestinationRoomKey { get; set; }
 
         #endregion
 
@@ -148,7 +150,7 @@ namespace WayFinder
             set { _scene = value; }
         }
 
-        public FeatureLayer BuidlingOutlines => _buildingOutlinesSolidLayer; 
+        public FeatureLayer BuidlingOutlines => _buildingOutlinesSolidLayer;
         #endregion
 
         #region Public SceneView Properties
@@ -183,10 +185,10 @@ namespace WayFinder
         /// <summary>
         /// Public getter/setter for any graphics to be displayed on the map
         /// </summary>
-        public GraphicsOverlay GraphicsOverlay
+        public GraphicsOverlayCollection GraphicsOverlays
         {
-            get { return _graphicsOverlay; }
-            set { _graphicsOverlay = value; }
+            get { return _graphicsOverlays; }
+            set { _graphicsOverlays = value; }
         }
 
         #endregion
@@ -217,7 +219,7 @@ namespace WayFinder
             set
             {
                 _selectedStartBuildingKey = value;
-                Dispatcher.CurrentDispatcher.InvokeAsync(async () => await SetViewpointElements());
+                Dispatcher.CurrentDispatcher.InvokeAsync(async () => await SetViewpointOnBuildingSelected());
 
             }
         }
@@ -227,7 +229,7 @@ namespace WayFinder
             set
             {
                 _selectedDestinationBuildingKey = value;
-                Dispatcher.CurrentDispatcher.InvokeAsync(async () => await SetViewpointElements());
+                Dispatcher.CurrentDispatcher.InvokeAsync(async () => await SetViewpointOnBuildingSelected());
             }
         }
 
@@ -235,7 +237,7 @@ namespace WayFinder
 
         #region Public Room Selection Properties
 
-        public SortedDictionary<string, string> StartBuildingRoomOptions
+        public Dictionary<string, string> StartBuildingRoomOptions
         {
             get { return _startBuildingRoomOptions; }
             set
@@ -243,7 +245,7 @@ namespace WayFinder
                 _startBuildingRoomOptions = value;
             }
         }
-        public SortedDictionary<string, string> DestinationBuildingRoomOptions
+        public Dictionary<string, string> DestinationBuildingRoomOptions
         {
             get { return _destinationBuildingRoomOptions; }
             set
@@ -253,18 +255,20 @@ namespace WayFinder
         }
         public string SelectedStartRoom
         {
-            get { return _selectedStartBuildingKey; }
+            get { return _selectedStartRoomKey; }
             set
             {
                 _selectedStartRoomKey = value;
+                Dispatcher.CurrentDispatcher.InvokeAsync(async () => await SetViewpointOnRoomSelected(_selectedStartRoomKey, BuildingType.Start));
             }
         }
         public string SelectedDestinationRoom
         {
-            get { return _selectDestinationRoomKey; }
+            get { return _selectedDestinationRoomKey; }
             set
             {
-                _selectDestinationRoomKey = value;
+                _selectedDestinationRoomKey = value;
+                Dispatcher.CurrentDispatcher.InvokeAsync(async () => await SetViewpointOnRoomSelected(_selectedDestinationRoomKey, BuildingType.Destination));
             }
         }
         #endregion
@@ -320,8 +324,15 @@ namespace WayFinder
             // Initialize the Scene
             Scene = new Scene();
 
-            _graphicsOverlay = new GraphicsOverlay();
-            _graphicsOverlay.SceneProperties.SurfacePlacement = SurfacePlacement.Absolute;
+            // Construct the graphics overlay collection
+            _graphicsOverlays = new GraphicsOverlayCollection();
+
+            // Construct the route endpoints graphics overlay
+            _routeEndpointGraphics = new GraphicsOverlay();
+            _routeEndpointGraphics.SceneProperties.SurfacePlacement = SurfacePlacement.DrapedBillboarded;
+
+            // Ad the route endpoints graphics to the collection
+            _graphicsOverlays.Add(_routeEndpointGraphics);
 
             // Load required data needed
             LoadScene();
@@ -357,7 +368,7 @@ namespace WayFinder
 
             // Set the wire frame buildings definitiion query to include selected buildings
             var includedBuildings = selectedBuilings.Count() == 0
-                ? _showNoFeaturesQuery
+                ? _showNoFeaturesExpression
                 : string.Format("BNAME IN ({0})", string.Join(",", selectedBuilings));
 
             _buildingOutlinesWireLayer.DefinitionExpression = includedBuildings;
@@ -375,7 +386,7 @@ namespace WayFinder
             var selectedStartBuilding = SelectedStartBuilding.EscapeSingleQuotes();
             var selectedDestinationBuilding = SelectedDestinationBuilding.EscapeSingleQuotes();
 
-            // Set the floors definition query to only inlcude buildings and floor from the relevant drop downs
+            // Set the building name and relevant floors for the starting building
             string startFloorQuery = "";
             if (!string.IsNullOrEmpty(selectedStartBuilding))
             {
@@ -385,6 +396,7 @@ namespace WayFinder
                 startFloorQuery += ")";
             }
 
+            // Set the building name and relevant floors for the destination building
             string destinationFloorQuery = "";
             if (!string.IsNullOrEmpty(selectedDestinationBuilding))
             {
@@ -394,19 +406,39 @@ namespace WayFinder
                 destinationFloorQuery += ")";
             }
 
+            // Join the two expressions together 
+            // If both expressions have a value, join them with an OR, else just show the relevant expression
             var floorQuery = string.Format("{0} {1} {2}",
                 startFloorQuery,
                 (!string.IsNullOrEmpty(startFloorQuery) && !string.IsNullOrEmpty(destinationFloorQuery)) ? "OR" : "",
                 destinationFloorQuery);
 
-            _roomsLayer.DefinitionExpression = string.IsNullOrWhiteSpace(floorQuery) ? _showNoFeaturesQuery : floorQuery;
+            _roomsLayer.DefinitionExpression = string.IsNullOrWhiteSpace(floorQuery) ? _showNoFeaturesExpression : floorQuery;
         }
 
         /// <summary>
         /// Clears the current settings and returns to original viewpoint
         /// </summary>
-        internal void Reset()
+        internal void Clear()
         {
+            // Set the selected options to the default value
+            SelectedStartBuilding = string.Empty;
+            SelectedDestinationBuilding = string.Empty;
+            SelectedStartBuildingFloor = -1;
+            SelectedDestinationBuildingFloor = -1;
+            SelectedStartRoom = string.Empty;
+            SelectedDestinationRoom = string.Empty;
+
+            // Clear the floor options and selected options
+            StartBuildingFloorOptions?.Clear();
+            DestinationBuildingFloorOptions?.Clear();
+
+            // Clear the room options
+            StartBuildingRoomOptions?.Clear();
+            DestinationBuildingRoomOptions?.Clear();
+
+            // Clear the graphics
+            GraphicsOverlays.ToList().ForEach(graphicsOverlay => graphicsOverlay.Graphics?.Clear());
 
         }
 
@@ -532,7 +564,7 @@ namespace WayFinder
             _buildingOutlinesWireLayer.Renderer = wireRenderer;
 
             // Hide all wire buildings at first
-            _buildingOutlinesWireLayer.DefinitionExpression = _showNoFeaturesQuery;
+            _buildingOutlinesWireLayer.DefinitionExpression = _showNoFeaturesExpression;
 
             // Load the layer, if not done already
             await _buildingOutlinesWireLayer.LoadAsync();
@@ -577,22 +609,26 @@ namespace WayFinder
             renderer.DefaultSymbol = defaultFillSymbol;
             renderer.DefaultLabel = "None";
 
+            // Apply the renderer
             _roomsLayer.Renderer = renderer;
 
+            // Set the surface placement to show the features at their geometrys Z value
             _roomsLayer.SceneProperties.SurfacePlacement = SurfacePlacement.Absolute;
 
             // Set the initial definition query to show none of the rooms
-            _roomsLayer.DefinitionExpression = _showNoFeaturesQuery;
+            _roomsLayer.DefinitionExpression = _showNoFeaturesExpression;
         }
 
         /// <summary>
-        /// Load the endpoints feature layer. We won't be displaying it, so 
+        /// Load the endpoints feature layer into a feature table
         /// </summary>
         /// <returns></returns>
         private async Task LoadEndpoints()
         {
+            // Load the data from the shapefile
             var enpointsLayer = await LoadFeatureLayer(Shapefiles.EndpointsShapefile);
 
+            // Extract the feature table from the feature layer
             _endpointsTable = enpointsLayer.FeatureTable;
         }
 
@@ -624,9 +660,104 @@ namespace WayFinder
 
         #endregion
 
-        private static async Task<List<Feature>> QueryRooms(int roomId)
+        /// <summary>
+        /// Query the room layer
+        /// </summary>
+        /// <param name="roomGUID">The GUID of the room</param>
+        /// <returns>List of rooms that have that GUID</returns>
+        private static async Task<IEnumerable<Feature>> QueryRooms(string roomGUID)
         {
-            return default;
+            // Create the query parameters for the room layer
+            var query = new QueryParameters()
+            {
+                WhereClause = "GUID = '" + roomGUID + "'"
+            };
+
+            // Get the features
+            var roomQuery = await _roomsLayer.FeatureTable.QueryFeaturesAsync(query);
+
+            return roomQuery;
+        }
+
+        /// <summary>
+        /// Set the appropriate viewpoint for the selected room and adds the room to the <see cref="_roomsLayer"/> selection
+        /// </summary>
+        /// <param name="roomGUID"></param>
+        /// <returns></returns>
+        private async Task SetViewpointOnRoomSelected(string roomGUID, BuildingType buildingType)
+        {
+            // Clear the currently selected room
+            _roomsLayer.ClearSelection();
+
+            if (string.IsNullOrEmpty(roomGUID))
+                return;
+
+            // Get the appropriate room
+            var roomFeatures = await QueryRooms(roomGUID);
+
+            // If the room could not be found, show a message
+            if (roomFeatures.Count() < 1)
+            {
+                MessageBox.Show(string.Format("Could not find room with ID {0}", roomGUID), "Something went wrong");
+                Debugger.Break();
+            }
+
+            // Get the envelope for the selected rooms
+            var envelope = await GetSelectionEnvelope(roomFeatures);
+
+            // Get the first room
+            var room = roomFeatures.First();
+
+            // Add it to the layer selection of the _roomsLayer
+            _roomsLayer.SelectFeature(room);
+
+            // Set the viewpoint envelope to the room
+            //Envelope = envelope;
+
+            // Set the marker for the room
+            await SetRouteMarkerGraphic(roomGUID, buildingType);
+        }
+
+        /// <summary>
+        /// Set the graphic for the room
+        /// </summary>
+        /// <param name="room"></param>
+        /// <returns></returns>
+        private async Task SetRouteMarkerGraphic(string roomGUID, BuildingType buildingType)
+        {
+            // create the query for the room
+            var endpointQuery = new QueryParameters()
+            {
+                WhereClause = "ROOMGUID = '" + roomGUID + "'"
+            };
+
+            // Query the endpoints
+            var endpointResult = await _endpointsTable.QueryFeaturesAsync(endpointQuery);
+
+            // Get the first result
+            var endpoint = endpointResult.FirstOrDefault();
+
+            // Return if no endpoint found
+            if (endpoint == default(Feature))
+                return;
+
+            // Get the location of the endpoint
+            var roomLocation = endpoint.Geometry as MapPoint;
+
+            // Set the color to red if it is the start, or green if it is the destination
+            var markerColor = buildingType == BuildingType.Start ? Color.Red : Color.Green;
+
+            // Create marker
+            SimpleMarkerSceneSymbol marker = new SimpleMarkerSceneSymbol(SimpleMarkerSceneSymbolStyle.Diamond, markerColor, 2, 1, 1, SceneSymbolAnchorPosition.Bottom);
+
+            // Find any existing symbols with the same color and remove them
+            var existingGraphic = _routeEndpointGraphics.Graphics.FirstOrDefault(graphic => ((SimpleMarkerSceneSymbol)graphic.Symbol).Color.Equals(marker.Color));
+            if (existingGraphic != default(Graphic))
+                _routeEndpointGraphics.Graphics.Remove(existingGraphic);
+
+            // Add the new marker and trigger the graphics overlay to update
+            _routeEndpointGraphics.Graphics.Add(new Graphic(roomLocation, marker));
+            OnPropertyChanged(nameof(GraphicsOverlays));
         }
 
         /// <summary>
@@ -671,7 +802,12 @@ namespace WayFinder
             return envelopeBuilder.Extent;
         }
 
-        private async Task SetViewpointElements()
+        /// <summary>
+        /// Queries the buildings layer for the start and destination building,
+        /// gets the appropriate envelope for the selected buildings and sets it,
+        /// and triggers the updating of the appropriate floor and room data
+        /// </summary>
+        private async Task SetViewpointOnBuildingSelected()
         {
             // Initialize envelope features
             IEnumerable<Feature> features = new List<Feature>();
@@ -686,18 +822,18 @@ namespace WayFinder
             features = features.Concat(startingFeatures);
             features = features.Concat(destinationFeatures);
 
-            // If there are no features, something went wrong, so we return
-            if (features.Count() == 0)
-                return;
-
-            // Calculate envelope of features
-            Envelope envelope = await GetSelectionEnvelope(features);
-
-            // Set the envelope property, which will trigger the SceneView to animate
-            Envelope = envelope;
-
             // Update the definition queries to show the appropriate features
             UpdateBuildingsDefinitionQueries();
+
+            // If there are no features, something went wrong, so we return
+            if (features.Count() > 0)
+            {
+                // Calculate envelope of features
+                Envelope envelope = await GetSelectionEnvelope(features);
+
+                // Set the envelope property, which will trigger the SceneView to animate
+                Envelope = envelope;
+            }
 
             // Set the list options for the building rooms and floor
             if (startingFeatures.Count() > 0)
@@ -747,17 +883,23 @@ namespace WayFinder
             else
                 floors.Add(-1, "All");
 
-            // Set the appropriate value
+            // Set the appropriate options and reset the selected floor
             if (buildingType == BuildingType.Start)
+            {
+                SelectedStartBuildingFloor = -1;
                 StartBuildingFloorOptions = floors;
+            }
             else
+            {
+                SelectedDestinationBuildingFloor = -1;
                 DestinationBuildingFloorOptions = floors;
+            }
         }
 
         /// <summary>
         /// Set the possible room options from the rooms layer for the appropriate building
         /// </summary>
-        /// <param name="buildingType"></param>
+        /// <param name="buildingType">Either the start or destination building</param>
         /// <returns></returns>
         private async Task SetRoomOptions(BuildingType buildingType)
         {
@@ -767,38 +909,92 @@ namespace WayFinder
                 : SelectedDestinationBuilding.EscapeSingleQuotes()
             );
 
-            // Query the rooms layer
-            var endpointResults = await _endpointsTable.QueryFeaturesAsync(query);
+            try
+            {
+                // Query the endpoints layer
+                var endpointResults = await _endpointsTable.QueryFeaturesAsync(query);
 
-            // Select the attributes and project them into the proper format string
-            SortedDictionary<string, string> rooms = endpointResults
-                .Where(room => !room.Attributes["ROOMTYPE"].ToString().Contains("Outline"))
-                .ToDictionary(room => room.Attributes["ROOMGUID"].ToString(), room =>
-                {
-                    var roomString = "";
-                    var attr = room.Attributes;
-                    if (!string.IsNullOrEmpty(attr["ROOMALIAS"].ToString()))
+
+                // Filter out the endpoints with no Room GUID
+                var filteredEnpoints = endpointResults.Where(room => !string.IsNullOrEmpty(room.Attributes["ROOMGUID"].ToString()))
+                        .Distinct(new FeatureCompararer("ROOMGUID"))
+                        .OrderByDescending(f => f.Attributes["ISDEFAULT"])
+                        .ThenByDescending(f => f.Attributes["FAVOURITE"])
+                        .ThenBy(f => f.Attributes["ROOMNUM"])
+                        .ThenBy(f => f.Attributes["FID"]);
+
+                // Get the default room for the building
+                var defaultRoom = endpointResults
+                    .FirstOrDefault(room => Convert.ToInt32(room.Attributes["ISDEFAULT"]) != 0)
+                    ?.GetAttributeValue("ROOMGUID")
+                    .ToString() ?? string.Empty;
+
+                // Create a dictionary of the filtered endpoints
+                var rooms = filteredEnpoints.ToDictionary(room => room.Attributes["ROOMGUID"].ToString(), room =>
                     {
-                        roomString = attr["ROOMALIAS"].ToString();
-                        if (!string.IsNullOrEmpty(attr["ROOMNUM"].ToString()))
-                            roomString += string.Format(" ({0})", attr["ROOMNUM"].ToString());
-                    }
-                    else if (!string.IsNullOrEmpty(attr["ROOMNUM"].ToString()))
-                        roomString = attr["ROOMNUM"].ToString();
-                    else
-                        roomString = string.Format("Room {0}", attr["FID"].ToString());
+                        var attr = room.Attributes;
+                        var roomString = "";
 
-                    return roomString;
-                }).ToSortedDictionary();
+                        // If there is a room alias
+                        if (!string.IsNullOrEmpty(attr["ROOMALIAS"].ToString()))
+                        {
+                            // Set the string to the alias
+                            roomString = attr["ROOMALIAS"].ToString();
 
-            // Set the property
-            if (buildingType == BuildingType.Start)
-                StartBuildingRoomOptions = rooms;
-            else
-                DestinationBuildingRoomOptions = rooms;
+                            // If there is also a room number, append the room number in paratheses
+                            if (!string.IsNullOrEmpty(attr["ROOMNUM"].ToString()))
+                                roomString += string.Format(" ({0})", attr["ROOMNUM"].ToString());
+                        }
+                        // If no alias, but a room number, display the room number
+                        else if (!string.IsNullOrEmpty(attr["ROOMNUM"].ToString()))
+                            roomString = attr["ROOMNUM"].ToString();
+                        // If no room number, just show the FID
+                        else
+                            roomString = string.Format("Room {0}", attr["FID"].ToString());
+
+                        return roomString;
+                    });
+
+                // Set the room options property
+                if (buildingType == BuildingType.Start)
+                {
+                    _selectedStartRoomKey = defaultRoom;
+                    await SetRouteMarkerGraphic(defaultRoom, BuildingType.Start);
+                    StartBuildingRoomOptions = rooms;
+                }
+                else
+                {
+                    DestinationBuildingRoomOptions = rooms;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Couldn't create list of rooms");
+            }
         }
 
         #endregion
+    }
+
+    public class FeatureCompararer : IEqualityComparer<Feature>
+    {
+        private string _fieldName;
+
+        public FeatureCompararer(string fieldName)
+        {
+            _fieldName = fieldName;
+        }
+
+        public bool Equals(Feature f1, Feature f2)
+        {
+            return f1.Attributes[_fieldName].ToString() == f1.Attributes[_fieldName].ToString();
+        }
+
+        public int GetHashCode(Feature obj)
+        {
+            var hashCode = obj.Attributes[_fieldName];
+            return hashCode.GetHashCode();
+        }
     }
 }
 
