@@ -82,22 +82,22 @@ namespace WayFinder
         /// <summary>
         /// The Building Outlines feature layer with a solid fill
         /// </summary>
-        private static FeatureLayer _buildingOutlinesSolidLayer { get; set; }
+        private static FeatureLayer _buildingsSolidLayer { get; set; } = new FeatureLayer();
 
         /// <summary>
         /// The building outlines feature layer with no fill
         /// </summary>
-        private static FeatureLayer _buildingOutlinesWireLayer { get; set; }
+        private static FeatureLayer _buildingsWireframeLayer { get; set; } = new FeatureLayer();
 
         /// <summary>
         /// The rooms feature layer
         /// </summary>
-        private static FeatureLayer _roomsLayer { get; set; }
+        private static FeatureLayer _roomsLayer { get; set; } = new FeatureLayer();
 
         /// <summary>
         /// The endpoints feature layer
         /// </summary>
-        private static FeatureTable _endpointsTable { get; set; }
+        private static FeatureLayer _endpointsLayer { get; set; }
 
         #endregion
 
@@ -151,7 +151,7 @@ namespace WayFinder
             set { _scene = value; }
         }
 
-        public FeatureLayer BuidlingOutlinesLayer => _buildingOutlinesSolidLayer;
+        public FeatureLayer BuildingsSolidLayer => _buildingsSolidLayer;
         public FeatureLayer RoomsLayer => _roomsLayer;
 
         #endregion
@@ -368,14 +368,14 @@ namespace WayFinder
                 ? string.Empty
                 : string.Format("BNAME NOT IN ({0})", string.Join(",", selectedBuilings));
 
-            _buildingOutlinesSolidLayer.DefinitionExpression = excludedBuildings;
+            _buildingsSolidLayer.DefinitionExpression = excludedBuildings;
 
             // Set the wire frame buildings definitiion query to include selected buildings
             var includedBuildings = selectedBuilings.Count() == 0
                 ? _showNoFeaturesExpression
                 : string.Format("BNAME IN ({0})", string.Join(",", selectedBuilings));
 
-            _buildingOutlinesWireLayer.DefinitionExpression = includedBuildings;
+            _buildingsWireframeLayer.DefinitionExpression = includedBuildings;
 
             UpdateRoomsDefinitionQuery();
         }
@@ -453,11 +453,11 @@ namespace WayFinder
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
-        private async void Scene_Loaded(object sender, EventArgs e)
+        private async Task LoadBuildingOptions()
         {
             // Set the building options 
             var queryParams = new QueryParameters();
-            var buildingOptions = await _buildingOutlinesSolidLayer.FeatureTable.QueryFeaturesAsync(queryParams);
+            var buildingOptions = await _buildingsSolidLayer.FeatureTable.QueryFeaturesAsync(queryParams);
 
             SortedDictionary<string, string> buildings = buildingOptions
                 .ToDictionary(building => building.Attributes["BNAME"].ToString(), building => building.Attributes["BNAME"].ToString())
@@ -472,198 +472,20 @@ namespace WayFinder
         /// </summary>
         private async void LoadScene()
         {
-            try
-            {
-                // Initialize the new graphics
-                //GraphicsOverlay = new GraphicsOverlay();
+            // Get the scene from the mobile scene package
+            Scene = await LayerLoader.LoadScene();
+            Scene.Basemap = null;
 
-                // Set the base map
-                Scene.Basemap = Basemap.CreateTopographic();
+            // Load in the buildings layers
+            _buildingsSolidLayer = LayerLoader.LoadSolidBuildings(Scene);
+            _buildingsWireframeLayer = LayerLoader.LoadWireframeBuildings(Scene);
 
-                // Load the required data
-                await LoadWireBuidlingOutlines();
-                await LoadSolidBuildingOutlines();
-                await LoadRooms();
-                await LoadEndpoints();
+            // Populate the drop down options
+            await LoadBuildingOptions();
 
-                // Clear the layers from the scene
-                Scene.OperationalLayers.Clear();
-
-                // Add event listener for when the scene is loaded
-                Scene.Loaded += Scene_Loaded;
-
-                _baseSurface = new Surface();
-                _baseSurface.ElevationSources.Add(new ArcGISTiledElevationSource(new Uri(DataUrls.ElevationSource)));
-
-                // Add elevationSource to BaseSurface's ElevationSources
-                Scene.BaseSurface = _baseSurface;
-
-                // Load the layers into the scene
-                Scene.OperationalLayers.Add(_buildingOutlinesSolidLayer);
-                Scene.OperationalLayers.Add(_buildingOutlinesWireLayer);
-                Scene.OperationalLayers.Add(_roomsLayer);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(ex.ToString());
-            }
-        }
-
-        /// <summary>
-        /// Loads the building outlines feature layer and sets up the solid fill symbology
-        /// </summary>
-        private async Task LoadSolidBuildingOutlines()
-        {
-            // Load the buildings layer from the shapefile
-            _buildingOutlinesSolidLayer = await LoadFeatureLayer(Shapefiles.BuildingOutlinesShapefile);
-
-            // Set the rendering mode to dynamic to allow for extrusions
-            _buildingOutlinesSolidLayer.RenderingMode = FeatureRenderingMode.Dynamic;
-
-            // Create a new simple line symbol for the building outlines
-            SimpleLineSymbol buildingOutlineLineSymbol = new SimpleLineSymbol(SimpleLineSymbolStyle.Solid, Color.FromArgb(255, 166, 145, 111), 1);
-
-            // Create a new simple fill symbol for the solid building outlines
-            SimpleFillSymbol buildingOutlineFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid, Color.FromArgb(220, 211, 184, 140) , buildingOutlineLineSymbol);
-
-            // Create a new simple renderer for the solid building outlines layers
-            SimpleRenderer solidRenderer = new SimpleRenderer(buildingOutlineFillSymbol);
-
-            // Set extrusion properties for the solid building outlines layer
-            solidRenderer.SceneProperties.ExtrusionMode = ExtrusionMode.BaseHeight;
-            solidRenderer.SceneProperties.ExtrusionExpression = "[BHEIGHT]";
-
-            // Apply the renderer to the layer
-            _buildingOutlinesSolidLayer.Renderer = solidRenderer;
-
-            // Load the layer, if not done already
-            await _buildingOutlinesSolidLayer.LoadAsync();
-        }
-
-        /// <summary>
-        /// Loads the building outlines feature layer and sets up the no fill symbology
-        /// </summary>
-        private async Task LoadWireBuidlingOutlines()
-        {
-            // Load the buildings layer from the shapefile
-            _buildingOutlinesWireLayer = await LoadFeatureLayer(Shapefiles.BuildingOutlinesShapefile);
-
-            // Set the rendering mode to dynamic to allow for extrusions
-            _buildingOutlinesWireLayer.RenderingMode = FeatureRenderingMode.Dynamic;
-
-            // Create a new simple line symbol for the building outlines
-            SimpleLineSymbol buildingOutlineLineSymbol = new SimpleLineSymbol(SimpleLineSymbolStyle.Solid, Color.DarkGray, 1);
-
-            // Create a new simple no fill symbol for the wire building outlines
-            SimpleFillSymbol buildingOutlineNoFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Null, Color.Empty, buildingOutlineLineSymbol);
-
-            // Create a new simple renderer for the solid building outlines layers
-            SimpleRenderer wireRenderer = new SimpleRenderer(buildingOutlineNoFillSymbol);
-
-            // Set extrusion properties for the solid building outlines layer
-            wireRenderer.SceneProperties.ExtrusionMode = ExtrusionMode.BaseHeight;
-            wireRenderer.SceneProperties.ExtrusionExpression = "[BHEIGHT]";
-
-            // Apply the renderer to the layer
-            _buildingOutlinesWireLayer.Renderer = wireRenderer;
-
-            // Hide all wire buildings at first
-            _buildingOutlinesWireLayer.DefinitionExpression = _showNoFeaturesExpression;
-
-            // Load the layer, if not done already
-            await _buildingOutlinesWireLayer.LoadAsync();
-        }
-
-        /// <summary>
-        /// Loads the rooms feature layer from the shapefil and set the symbology
-        /// </summary>
-        /// <returns></returns>
-        private async Task LoadRooms()
-        {
-            _roomsLayer = await LoadFeatureLayer(Shapefiles.RoomsShapefile);
-
-            var alpha = 175;
-
-            // Create a line symbol for the rooms
-            SimpleLineSymbol roomLine = new SimpleLineSymbol(SimpleLineSymbolStyle.Solid, Color.FromArgb(alpha, 51, 51, 51), 1);
-
-            // Create unique values renderer
-            UniqueValueRenderer renderer = new UniqueValueRenderer();
-
-            // Add the room field to the renderer
-            renderer.FieldNames.Add("ROOMTYPE");
-
-            // Define unique value labels
-            var outlineFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Null,        Color.Empty, roomLine);
-            var officeFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid,        Color.FromArgb(alpha, 141, 160, 203), roomLine);
-            var labFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid,           Color.FromArgb(alpha, 252, 141,  98), roomLine);
-            var bathroomFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid,      Color.FromArgb(alpha, 231, 138, 195), roomLine);
-            var classroomFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid,     Color.FromArgb(alpha, 102, 194, 165), roomLine);
-            var meetingRoomFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid,   Color.FromArgb(alpha, 166, 216,  84), roomLine);
-            var otherFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid,         Color.FromArgb(alpha, 255, 217,  47), roomLine);
-
-            // Add values to the renderer
-            // (label, description, symbol, attribute)
-            renderer.UniqueValues.Add(new UniqueValue("Office", "Office", officeFillSymbol, "Office"));
-            renderer.UniqueValues.Add(new UniqueValue("Building Outline", "Outline", outlineFillSymbol, "Outline"));
-            renderer.UniqueValues.Add(new UniqueValue("Bathroom", "Bathroom", bathroomFillSymbol, "Bathroom"));
-            renderer.UniqueValues.Add(new UniqueValue("Classroom", "Classroom", classroomFillSymbol, "Classroom"));
-            renderer.UniqueValues.Add(new UniqueValue("Meeting Room", "Meeting", meetingRoomFillSymbol, "Meeting"));
-            renderer.UniqueValues.Add(new UniqueValue("Lab", "Lab", labFillSymbol, "Lab"));
-            renderer.UniqueValues.Add(new UniqueValue("Other", "Other", otherFillSymbol, "Other"));
-
-            // Set default symbol style
-            var defaultFillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle.Null, Color.Empty, new SimpleLineSymbol());
-            renderer.DefaultSymbol = defaultFillSymbol;
-            renderer.DefaultLabel = "None";
-
-            // Apply the renderer
-            _roomsLayer.Renderer = renderer;
-
-            // Set the surface placement to show the features at their geometrys Z value
-            _roomsLayer.SceneProperties.SurfacePlacement = SurfacePlacement.Absolute;
-
-            // Set the initial definition query to show none of the rooms
-            _roomsLayer.DefinitionExpression = _showNoFeaturesExpression;
-        }
-
-        /// <summary>
-        /// Load the endpoints feature layer into a feature table
-        /// </summary>
-        /// <returns></returns>
-        private async Task LoadEndpoints()
-        {
-            // Load the data from the shapefile
-            var enpointsLayer = await LoadFeatureLayer(Shapefiles.EndpointsShapefile);
-
-            // Extract the feature table from the feature layer
-            _endpointsTable = enpointsLayer.FeatureTable;
-        }
-
-        /// <summary>
-        /// Load a feature layer from a shapefile path
-        /// </summary>
-        /// <param name="filename">Name of the shapefile (including the .shp extension)</param>
-        /// <param name="layer">Feature layer to load this shapefile into</param>
-        /// <returns></returns>
-        private async Task<FeatureLayer> LoadFeatureLayer(string filename)
-        {
-            // Get the full path
-            var shapefilePath = Shapefiles.GetShapefilePath(filename);
-
-            if (shapefilePath == string.Empty)
-                throw new Exception("No shapefile provided for " + filename);
-
-            // Load the shapefile
-            ShapefileFeatureTable shapefile = await ShapefileFeatureTable.OpenAsync(shapefilePath);
-
-            // Construct feature layer from shapefile
-            var layer = new FeatureLayer(shapefile);
-
-            // Load the layers
-            await layer.LoadAsync();
-
-            return layer;
+            // Load in the rooms and endpoints layer
+            _roomsLayer = LayerLoader.LoadRooms(Scene);
+            _endpointsLayer = await LayerLoader.LoadEndpoints(Scene);
         }
 
         #endregion
@@ -734,7 +556,7 @@ namespace WayFinder
             };
 
             // Query the endpoints
-            var endpointResult = await _endpointsTable.QueryFeaturesAsync(endpointQuery);
+            var endpointResult = await _endpointsLayer.FeatureTable.QueryFeaturesAsync(endpointQuery);
 
             // Get the first result
             var endpoint = endpointResult.FirstOrDefault();
@@ -773,7 +595,7 @@ namespace WayFinder
             var query = QueryHelpers.BuildBuildingNameQueryParameters(buildingName);
 
             // Query the buildings for the matching name
-            var queryResult = await _buildingOutlinesSolidLayer.FeatureTable.QueryFeaturesAsync(query);
+            var queryResult = await _buildingsSolidLayer.FeatureTable.QueryFeaturesAsync(query);
 
             return queryResult.ToList();
         }
@@ -798,7 +620,7 @@ namespace WayFinder
             envelopeBuilder.Expand(1.3);
 
             // Set the vertical coordinates for the envelope
-            var centerPointElevation = await _baseSurface.GetElevationAsync(envelopeBuilder.Center);
+            var centerPointElevation = await Scene.BaseSurface.GetElevationAsync(envelopeBuilder.Center);
             envelopeBuilder.SetZ(centerPointElevation, centerPointElevation);
 
             return envelopeBuilder.Extent;
@@ -914,7 +736,7 @@ namespace WayFinder
             try
             {
                 // Query the endpoints layer
-                var endpointResults = await _endpointsTable.QueryFeaturesAsync(query);
+                var endpointResults = await _endpointsLayer.FeatureTable.QueryFeaturesAsync(query);
 
 
                 // Filter out the endpoints with no Room GUID

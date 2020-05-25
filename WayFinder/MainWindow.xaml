@@ -5,6 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:WayFinder"
         xmlns:esri="http://schemas.esri.com/arcgis/runtime/2013"
+        xmlns:fa="http://scehmas.fontawesome.io/icons"
         WindowState="Maximized"
         UseLayoutRounding="True"
         WindowStartupLocation="CenterScreen"
@@ -142,12 +143,10 @@
 
         <!-- Maps -->
         <Grid>
-
             <esri:SceneView
                 Scene="{Binding SceneViewModel.Scene}"
                 x:Name="MainSceneView"
                 GeoViewTapped="SceneViewTapped"
-                local:CameraAttachedProperty.Value="{Binding SceneViewModel.Camera}"
                 local:SceneEnvelopeProperty.Value="{Binding SceneViewModel.Envelope}"
                 local:SceneLineSegmentProperty.Value="{Binding SceneViewModel.LineSegment}"
                 local:SceneGraphicsOverlayProperty.Value="{Binding SceneViewModel.GraphicsOverlays}"

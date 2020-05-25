@@ -61,25 +61,25 @@ namespace WayFinder
                     var attr = feature.Attributes;
 
                     // If there is a room alias
-                    if (!string.IsNullOrEmpty(attr["ROOMALIAS"].ToString()))
+                    if (!string.IsNullOrEmpty(attr["ROOMALIAS"]?.ToString()))
                     {
                         // Set the callout main text to the alias
-                        callout.Text = attr["ROOMALIAS"].ToString();
+                        callout.Text = attr["ROOMALIAS"]?.ToString();
 
                         // If there is also a room number, set the detail text to the room number
-                        if (!string.IsNullOrEmpty(attr["ROOMNUM"].ToString()))
-                            callout.DetailText = string.Format("Room Number: {0}\n", attr["ROOMNUM"].ToString());
+                        if (!string.IsNullOrEmpty(attr["ROOMNUM"]?.ToString()))
+                            callout.DetailText = string.Format("Room Number: {0}\n", attr["ROOMNUM"]?.ToString());
                     }
                     // If no alias, but a room number, display the room number in the call out main text
-                    else if (!string.IsNullOrEmpty(attr["ROOMNUM"].ToString()))
+                    else if (!string.IsNullOrEmpty(attr["ROOMNUM"]?.ToString()))
                         callout.Text = attr["ROOMNUM"].ToString();
                     // If no room number, just show the FID
                     else
-                        callout.Text = string.Format("Room {0}", attr["FID"].ToString());
+                        callout.Text = string.Format("Room {0}", attr["FID"]?.ToString());
 
                     // Add the room type to the callout
-                    if (!string.IsNullOrEmpty(attr["ROOMTYPE"].ToString()))
-                        callout.DetailText += "Room Type: " + attr["ROOMTYPE"].ToString();
+                    if (!string.IsNullOrEmpty(attr["ROOMTYPE"]?.ToString()))
+                        callout.DetailText += "Room Type: " + attr["ROOMTYPE"]?.ToString();
 
 
                     MainSceneView.ShowCalloutForGeoElement(feature, e.Position, callout);
@@ -87,7 +87,7 @@ namespace WayFinder
                 else
                 {
                     // If not the room layer, try the building layer
-                    result = await MainSceneView.IdentifyLayerAsync(((MainWindowViewModel)DataContext).SceneViewModel.BuidlingOutlinesLayer,
+                    result = await MainSceneView.IdentifyLayerAsync(((MainWindowViewModel)DataContext).SceneViewModel.BuildingsSolidLayer,
                     e.Position, 10, false, 5);
 
                     // If a GeoElement was identified, select it in the scene.
@@ -111,7 +111,11 @@ namespace WayFinder
                     {
                         // dismiss callout and clear all selections
                         MainSceneView.DismissCallout();
-                        MainSceneView.Scene.OperationalLayers.ToList().ForEach(layer => ((FeatureLayer)layer)?.ClearSelection());
+                        MainSceneView.Scene.OperationalLayers.ToList().ForEach(layer =>
+                        {
+                            if (layer is FeatureLayer)
+                                ((FeatureLayer)layer)?.ClearSelection();
+                        });
                     }
                 }
             }

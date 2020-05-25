@@ -32,6 +32,21 @@ namespace WayFinder
         public static readonly string ElevationSource = "https://elevation3d.arcgis.com/arcgis/rest/services/WorldElevation3D/Terrain3D/ImageServer";
     }
 
+    public static class MobilePackages
+    {
+        public static string ScenePackage()
+        {
+            string scenePackageName = @"Resources\MobileScenePackage.mspk";
+
+            string projectDirectory = FileHelpers.GetProjectDirectory();
+
+            string scenePackage =  Path.Combine(projectDirectory, scenePackageName);
+
+            // If the file doesn't exist, return an empty string
+            return File.Exists(scenePackage) ? scenePackage : string.Empty;
+        }
+    }
+
     /// <summary>
     ///  Collection of shapefile path locations
     /// </summary>
@@ -44,11 +59,7 @@ namespace WayFinder
         /// <returns>The full path to a shapefile if it exists, else returns an empty string</returns>
         public static string GetShapefilePath(string shapefileFileName)
         {
-            // Get the current working directory 
-            string workingDirectory = Environment.CurrentDirectory;
-
-            // Get the current project directory
-            string projectDirectory = Directory.GetParent(workingDirectory).Parent.FullName;
+            string projectDirectory = FileHelpers.GetProjectDirectory();
 
             // The Resources/Shapefiles directory, containing all the shapfiles
             var shapefilesDirectory = @"Resources\Shapefiles";
@@ -79,5 +90,23 @@ namespace WayFinder
         /// Shapefile for the available endpoints for the routing service
         /// </summary>
         public static readonly string EndpointsShapefile = "Endpoints.shp";
+    }
+
+    public static class FileHelpers
+    {
+        /// <summary>
+        /// Returns the path to the root of the project
+        /// </summary>
+        /// <returns></returns>
+        public static string GetProjectDirectory()
+        {
+            // Get the current working directory 
+            string workingDirectory = Environment.CurrentDirectory;
+
+            // Get the current project directory
+            string projectDirectory = Directory.GetParent(workingDirectory).Parent.FullName;
+
+            return projectDirectory;
+        }
     }
 }

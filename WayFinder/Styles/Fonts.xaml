@@ -14,7 +14,7 @@
     <system:Double x:Key="FontSizeSmall">10</system:Double>
     <system:Double x:Key="FontSizeRegular">14</system:Double>
     <system:Double x:Key="FontSizeLarge">24</system:Double>
-    
+
     <!-- FontAwesome Icons -->
     <system:String x:Key="FontAwesomeChatIcon">&#xf086;</system:String>
     <system:String x:Key="FontAweomseUserIcon">&#xf007;</system:String>
@@ -27,5 +27,6 @@
     <system:String x:Key="FontAwesomeChevron">&#xf078;</system:String>
     <system:String x:Key="FontAwesomeCaret">&#xf0d7;</system:String>
     <system:String x:Key="FontAwesomeMapIcon">&#xf5a0;</system:String>
+    <system:String x:Key="FontAwesomeSpinnerIcon">&#xf110;</system:String>
     
 </ResourceDictionary>
