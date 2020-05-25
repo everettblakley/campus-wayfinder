@@ -3,6 +3,7 @@ using Esri.ArcGISRuntime.Geometry;
 using Esri.ArcGISRuntime.Mapping;
 using Esri.ArcGISRuntime.Portal;
 using Esri.ArcGISRuntime.Symbology;
+using Esri.ArcGISRuntime.Tasks.NetworkAnalysis;
 using Esri.ArcGISRuntime.UI;
 using System;
 using System.Collections.Generic;
@@ -155,6 +156,18 @@ namespace WayFinder
         public FeatureLayer RoomsLayer => _roomsLayer;
 
         #endregion
+
+        #region Routing Properties 
+
+        public bool RoutingAvailable => !(string.IsNullOrEmpty(SelectedStartBuilding)
+                                        || string.IsNullOrEmpty(SelectedDestinationBuilding)
+                                        || string.IsNullOrEmpty(SelectedStartRoom)
+                                        || string.IsNullOrEmpty(SelectedDestinationRoom));
+
+        public List<Stop> GetStops() => _routeEndpointGraphics.Graphics.Select(graphic => new Stop((MapPoint)graphic.Geometry)).ToList();
+
+        #endregion
+
 
         #region Public SceneView Properties
 
@@ -474,7 +487,7 @@ namespace WayFinder
         {
             // Get the scene from the mobile scene package
             Scene = await LayerLoader.LoadScene();
-            Scene.Basemap = null;
+            //Scene.Basemap = null;
 
             // Load in the buildings layers
             _buildingsSolidLayer = LayerLoader.LoadSolidBuildings(Scene);
@@ -485,7 +498,7 @@ namespace WayFinder
 
             // Load in the rooms and endpoints layer
             _roomsLayer = LayerLoader.LoadRooms(Scene);
-            _endpointsLayer = await LayerLoader.LoadEndpoints(Scene);
+            _endpointsLayer = await LayerLoader.LoadEndpoints();
         }
 
         #endregion
@@ -622,6 +635,10 @@ namespace WayFinder
             // Set the vertical coordinates for the envelope
             var centerPointElevation = await Scene.BaseSurface.GetElevationAsync(envelopeBuilder.Center);
             envelopeBuilder.SetZ(centerPointElevation, centerPointElevation);
+
+            // Add the features to the wireframes selection as well
+            _buildingsWireframeLayer.ClearSelection();
+            _buildingsWireframeLayer.SelectFeatures(features);
 
             return envelopeBuilder.Extent;
         }

@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:WayFinder"
         xmlns:esri="http://schemas.esri.com/arcgis/runtime/2013"
-        xmlns:fa="http://scehmas.fontawesome.io/icons"
+        xmlns:fa5="http://schemas.fontawesome.com/icons/"
         WindowState="Maximized"
         UseLayoutRounding="True"
         WindowStartupLocation="CenterScreen"
@@ -14,7 +14,29 @@
         d:DesignHeight="1080" d:DesignWidth="1920">
 
     <Grid>
-        <!-- Menu -->
+
+        <Grid Panel.ZIndex="2" Visibility="{Binding IsLoading, Converter={local:BooleanToVisibilityConverter}, Mode=OneWay}">
+            <Border
+                    Opacity="0.6"
+                    Background="{StaticResource ForegroundDarkBrush}">
+
+                <StackPanel VerticalAlignment="Center"
+                           HorizontalAlignment="Center">
+                    <fa5:SvgAwesome Spin="True" Icon="Solid_Spinner" 
+                                    Foreground="{StaticResource ForegroundVeryDarkBrush}"
+                                    VerticalAlignment="Center" 
+                                    HorizontalAlignment="Center" Height="50"/>
+                    <TextBlock Text="Loading..."
+                               HorizontalAlignment="Center"
+                               FontWeight="Bold"
+                               Foreground="{StaticResource ForegroundVeryDarkBrush}"
+                               FontSize="{StaticResource FontSizeLarge}" />
+                </StackPanel>
+
+            </Border>
+        </Grid>
+
+            <!-- Menu -->
         <local:MenuWrapperControl VerticalAlignment="Top"
                                   HorizontalAlignment="Left"
                                   x:Name="MenuWrapper"
@@ -101,7 +123,7 @@
                 </Border>
 
                 <!-- Route controls -->
-                <Grid Visibility="{Binding RoutingAvailable, Converter={local:BooleanToVisibilityConverter}}">
+                <Grid Visibility="{Binding SceneViewModel.RoutingAvailable, Converter={local:BooleanToVisibilityConverter}}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*" />
                         <RowDefinition Height="*" />

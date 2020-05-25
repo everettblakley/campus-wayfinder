@@ -120,7 +120,7 @@ namespace WayFinder
         /// Load the endpoints feature layer into a feature table
         /// </summary>
         /// <returns></returns>
-        public static async Task<FeatureLayer> LoadEndpoints(Scene scene)
+        public static async Task<FeatureLayer> LoadEndpoints()
         {
             FeatureLayer endpoints = await LoadFeatureLayer(Shapefiles.EndpointsShapefile);
 
