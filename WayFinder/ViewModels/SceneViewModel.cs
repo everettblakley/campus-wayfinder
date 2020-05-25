@@ -1,13 +1,11 @@
 ﻿using Esri.ArcGISRuntime.Data;
 using Esri.ArcGISRuntime.Geometry;
 using Esri.ArcGISRuntime.Mapping;
-using Esri.ArcGISRuntime.Portal;
 using Esri.ArcGISRuntime.Symbology;
 using Esri.ArcGISRuntime.Tasks.NetworkAnalysis;
 using Esri.ArcGISRuntime.UI;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
@@ -21,7 +19,99 @@ namespace WayFinder
     /// </summary>
     public class SceneViewModel : BaseViewModel
     {
+        #region Constructor
+
+        /// <summary>
+        /// Default constructor
+        /// </summary>
+        public SceneViewModel()
+        {
+            // Initialize the Scene
+            Scene = new Scene();
+
+            // Construct the graphics overlay collection
+            _graphicsOverlays = new GraphicsOverlayCollection();
+
+            // Construct the route endpoints graphics overlay
+            _routeEndpointGraphics = new GraphicsOverlay();
+            _routeEndpointGraphics.SceneProperties.SurfacePlacement = SurfacePlacement.Absolute;
+
+            // Add the relevant route graphics to the collection
+            _graphicsOverlays.Add(_routeEndpointGraphics);
+
+            // Load required data needed
+            LoadScene();
+
+            PropertyChanged += RoomSelectedEventHandler;
+        }
+
+        /// <summary>
+        /// Event handler to compute the route if it is valid
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="e"></param>
+        private void RoomSelectedEventHandler(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName != nameof(_routeEndpointGraphics))
+                return;
+
+            // Only try to find the route when we have the rooms selected and the graphics are displayed
+            if (!SelectedStartRoom.IsNullOrEmpty() && !SelectedDestinationRoom.IsNullOrEmpty() && _routeEndpointGraphics.Graphics.Count() >= 2)
+                Dispatcher.CurrentDispatcher.InvokeAsync(async () => await FindRoute());
+        }
+
+        private async Task FindRoute()
+        {
+            if (_routing)
+                return;
+            try
+            {
+                _routing = true;
+
+                // Extract the stops from the Scene View Model
+                List<Stop> stops = GetStops();
+
+                // If there aren't enough stops, don't try to route
+                if (stops.Count < 2)
+                    return;
+
+                // Clear the existing graphics
+                if (GraphicsOverlays.Contains(_routeGraphics))
+                    GraphicsOverlays.Remove(_routeGraphics);
+
+                // Computer the route
+                _routeGraphics = await RouteSolver.Solve(Scene.TransportationNetworks?.FirstOrDefault(), stops);
+                GraphicsOverlays.Add(_routeGraphics);
+
+                // Set the envelope to the extent of the route
+                Envelope = GeometryHelpers.ConstructBoundingEnvelope(_routeGraphics.Graphics.Select(g => g.Geometry), scaleFactor: 2.0);
+
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.ToString(), "Could not solve route");
+            }
+            finally
+            {
+                _routing = false;
+            }
+        }
+
+        #endregion
+
         #region Private Properties
+
+        #region Private Routing Properties
+
+        /// <summary>
+        /// Private variable for the restrictions placed on the route
+        /// </summary>
+        private RouteRestriction _routeRestriction { get; set; } = RouteRestriction.None;
+
+        private TravelMode _travelMode { get; set; } = TravelMode.Fastest;
+
+        #endregion
+
 
         #region Miscellaneous
 
@@ -44,6 +134,8 @@ namespace WayFinder
         /// Private variable to show no features in a layer
         /// </summary>
         private static string _showNoFeaturesExpression = "OBJECTID IS NULL";
+
+        private bool _routing = false;
 
         #endregion
 
@@ -75,6 +167,8 @@ namespace WayFinder
         private GraphicsOverlayCollection _graphicsOverlays { get; set; }
 
         private GraphicsOverlay _routeEndpointGraphics { get; set; }
+        
+        private GraphicsOverlay _routeGraphics { get; set; }
 
         #endregion
 
@@ -159,15 +253,26 @@ namespace WayFinder
 
         #region Routing Properties 
 
-        public bool RoutingAvailable => !(string.IsNullOrEmpty(SelectedStartBuilding)
-                                        || string.IsNullOrEmpty(SelectedDestinationBuilding)
-                                        || string.IsNullOrEmpty(SelectedStartRoom)
-                                        || string.IsNullOrEmpty(SelectedDestinationRoom));
+        public bool RoutingAvailable => !(SelectedStartBuilding.IsNullOrEmpty()
+                                        || SelectedDestinationBuilding.IsNullOrEmpty()
+                                        || SelectedStartRoom.IsNullOrEmpty()
+                                        || SelectedDestinationRoom.IsNullOrEmpty());
 
         public List<Stop> GetStops() => _routeEndpointGraphics.Graphics.Select(graphic => new Stop((MapPoint)graphic.Geometry)).ToList();
 
-        #endregion
+        public RouteRestriction RouteRestriction
+        {
+            get { return _routeRestriction; }
+            set { _routeRestriction = value; }
+        }
 
+        public TravelMode TravelMode
+        {
+            get { return _travelMode; }
+            set { _travelMode = value; }
+        }
+
+        #endregion
 
         #region Public SceneView Properties
 
@@ -331,32 +436,6 @@ namespace WayFinder
 
         #endregion
 
-        #region Constructor
-
-        /// <summary>
-        /// Default constructor
-        /// </summary>
-        public SceneViewModel()
-        {
-            // Initialize the Scene
-            Scene = new Scene();
-
-            // Construct the graphics overlay collection
-            _graphicsOverlays = new GraphicsOverlayCollection();
-
-            // Construct the route endpoints graphics overlay
-            _routeEndpointGraphics = new GraphicsOverlay();
-            _routeEndpointGraphics.SceneProperties.SurfacePlacement = SurfacePlacement.Absolute;
-
-            // Ad the route endpoints graphics to the collection
-            _graphicsOverlays.Add(_routeEndpointGraphics);
-
-            // Load required data needed
-            LoadScene();
-        }
-
-        #endregion
-
         #region Private Methods
 
         /// <summary>
@@ -371,9 +450,9 @@ namespace WayFinder
 
             // Create list of selected buildings
             List<string> selectedBuilings = new List<string>();
-            if (!string.IsNullOrEmpty(selectedStartBuilding))
+            if (!selectedStartBuilding.IsNullOrEmpty())
                 selectedBuilings.Add(selectedStartBuilding.WrapInSingleQuotes());
-            if (!string.IsNullOrEmpty(selectedDestinationBuilding))
+            if (!selectedDestinationBuilding.IsNullOrEmpty())
                 selectedBuilings.Add(selectedDestinationBuilding.WrapInSingleQuotes());
 
             // Set the solid fill buildings definition query to exclude selected buildings
@@ -385,10 +464,16 @@ namespace WayFinder
 
             // Set the wire frame buildings definitiion query to include selected buildings
             var includedBuildings = selectedBuilings.Count() == 0
-                ? _showNoFeaturesExpression
+                ? string.Empty
                 : string.Format("BNAME IN ({0})", string.Join(",", selectedBuilings));
 
-            _buildingsWireframeLayer.DefinitionExpression = includedBuildings;
+            if (!includedBuildings.IsNullOrEmpty())
+            {
+                _buildingsWireframeLayer.DefinitionExpression = includedBuildings;
+                _buildingsWireframeLayer.IsVisible = true;
+            }
+            else
+                _buildingsWireframeLayer.IsVisible = false;
 
             UpdateRoomsDefinitionQuery();
         }
@@ -405,7 +490,7 @@ namespace WayFinder
 
             // Set the building name and relevant floors for the starting building
             string startFloorQuery = "";
-            if (!string.IsNullOrEmpty(selectedStartBuilding))
+            if (!selectedStartBuilding.IsNullOrEmpty())
             {
                 startFloorQuery = "(BNAME = " + selectedStartBuilding.WrapInSingleQuotes();
                 if (SelectedStartBuildingFloor != -1)
@@ -415,7 +500,7 @@ namespace WayFinder
 
             // Set the building name and relevant floors for the destination building
             string destinationFloorQuery = "";
-            if (!string.IsNullOrEmpty(selectedDestinationBuilding))
+            if (!selectedDestinationBuilding.IsNullOrEmpty())
             {
                 destinationFloorQuery = "(BNAME = " + selectedDestinationBuilding.WrapInSingleQuotes();
                 if (SelectedDestinationBuildingFloor != -1)
@@ -427,7 +512,7 @@ namespace WayFinder
             // If both expressions have a value, join them with an OR, else just show the relevant expression
             var floorQuery = string.Format("{0} {1} {2}",
                 startFloorQuery,
-                (!string.IsNullOrEmpty(startFloorQuery) && !string.IsNullOrEmpty(destinationFloorQuery)) ? "OR" : "",
+                (!startFloorQuery.IsNullOrEmpty() && !destinationFloorQuery.IsNullOrEmpty()) ? "OR" : "",
                 destinationFloorQuery);
 
             _roomsLayer.DefinitionExpression = string.IsNullOrWhiteSpace(floorQuery) ? _showNoFeaturesExpression : floorQuery;
@@ -532,7 +617,7 @@ namespace WayFinder
             // Clear the currently selected room
             _roomsLayer.ClearSelection();
 
-            if (string.IsNullOrEmpty(roomGUID))
+            if (roomGUID.IsNullOrEmpty())
                 return;
 
             // Get the appropriate room
@@ -549,7 +634,7 @@ namespace WayFinder
             var room = roomFeatures.First();
 
             // Add it to the layer selection of the _roomsLayer
-            _roomsLayer.SelectFeature(room);
+            //_roomsLayer.SelectFeature(room);
 
             // Set the marker for the room
             await SetRouteMarkerGraphic(roomGUID, buildingType);
@@ -594,7 +679,7 @@ namespace WayFinder
 
             // Add the new marker and trigger the graphics overlay to update
             _routeEndpointGraphics.Graphics.Add(new Graphic(roomLocation, marker));
-            OnPropertyChanged(nameof(GraphicsOverlays));
+            OnPropertyChanged(nameof(_routeEndpointGraphics));
         }
 
         /// <summary>
@@ -611,36 +696,6 @@ namespace WayFinder
             var queryResult = await _buildingsSolidLayer.FeatureTable.QueryFeaturesAsync(query);
 
             return queryResult.ToList();
-        }
-
-        /// <summary>
-        /// Create an envelope of all features and expand it by 1.5 times
-        /// </summary>
-        /// <param name="features">Input features</param>
-        /// <returns></returns>
-        private async Task<Envelope> GetSelectionEnvelope(IEnumerable<Feature> features)
-        {
-            if (features.Count() == 0)
-                throw new Exception("No input futres to generate envelope");
-
-            // Create the envelope builder
-            EnvelopeBuilder envelopeBuilder = new EnvelopeBuilder(features.First().Geometry.SpatialReference);
-
-            // Iterate through input features and add their extent to the envelope builder
-            features.ToList().ForEach(feature => envelopeBuilder.UnionOf(feature.Geometry.Extent));
-
-            // Expand it by 1.3 to fit within the window
-            envelopeBuilder.Expand(1.3);
-
-            // Set the vertical coordinates for the envelope
-            var centerPointElevation = await Scene.BaseSurface.GetElevationAsync(envelopeBuilder.Center);
-            envelopeBuilder.SetZ(centerPointElevation, centerPointElevation);
-
-            // Add the features to the wireframes selection as well
-            _buildingsWireframeLayer.ClearSelection();
-            _buildingsWireframeLayer.SelectFeatures(features);
-
-            return envelopeBuilder.Extent;
         }
 
         /// <summary>
@@ -666,14 +721,15 @@ namespace WayFinder
             // Update the definition queries to show the appropriate features
             UpdateBuildingsDefinitionQueries();
 
-            // If there are no features, something went wrong, so we return
+            // If there are features, construct the envelope that ensloses them and select them
             if (features.Count() > 0)
             {
                 // Calculate envelope of features
-                Envelope envelope = await GetSelectionEnvelope(features);
+                Envelope = await GeometryHelpers.ConstructBoundingEnvelope(features, computeZ: true, baseSurface: Scene.BaseSurface);
 
-                // Set the envelope property, which will trigger the SceneView to animate
-                Envelope = envelope;
+                // Add the features to the wireframes selection as well
+                //_buildingsWireframeLayer.ClearSelection();
+                //_buildingsWireframeLayer.SelectFeatures(features);
             }
 
             // Set the list options for the building rooms and floor
@@ -757,7 +813,7 @@ namespace WayFinder
 
 
                 // Filter out the endpoints with no Room GUID
-                var filteredEnpoints = endpointResults.Where(room => !string.IsNullOrEmpty(room.Attributes["ROOMGUID"].ToString()))
+                var filteredEnpoints = endpointResults.Where(room => !room.Attributes["ROOMGUID"].ToString().IsNullOrEmpty())
                         .Distinct(new FeatureCompararer("ROOMGUID"))
                         .OrderByDescending(f => f.Attributes["ISDEFAULT"])
                         .ThenBy(f => f.Attributes["ROOMNUM"])
@@ -776,17 +832,17 @@ namespace WayFinder
                         var roomString = "";
 
                         // If there is a room alias
-                        if (!string.IsNullOrEmpty(attr["ROOMALIAS"].ToString()))
+                        if (!attr["ROOMALIAS"].ToString().IsNullOrEmpty())
                         {
                             // Set the string to the alias
                             roomString = attr["ROOMALIAS"].ToString();
 
                             // If there is also a room number, append the room number in paratheses
-                            if (!string.IsNullOrEmpty(attr["ROOMNUM"].ToString()))
+                            if (!attr["ROOMNUM"].ToString().IsNullOrEmpty())
                                 roomString += string.Format(" ({0})", attr["ROOMNUM"].ToString());
                         }
                         // If no alias, but a room number, display the room number
-                        else if (!string.IsNullOrEmpty(attr["ROOMNUM"].ToString()))
+                        else if (!attr["ROOMNUM"].ToString().IsNullOrEmpty())
                             roomString = attr["ROOMNUM"].ToString();
                         // If no room number, just show the FID
                         else
@@ -798,7 +854,7 @@ namespace WayFinder
                 // Set the room options property
                 if (buildingType == BuildingType.Start)
                 {
-                    if (string.IsNullOrEmpty(_selectedStartRoomKey))
+                    if (_selectedStartRoomKey.IsNullOrEmpty())
                     {
                         _selectedStartRoomKey = defaultRoom;
                         await SetRouteMarkerGraphic(defaultRoom, BuildingType.Start);

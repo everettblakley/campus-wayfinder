@@ -93,8 +93,11 @@
     <Compile Include="DataModels\Data.cs" />
     <Compile Include="DataModels\MenuItemType.cs" />
     <Compile Include="DataModels\ApplicationMenuType.cs" />
+    <Compile Include="DataModels\RouteRestrictions.cs" />
+    <Compile Include="DataModels\TravelModes.cs" />
     <Compile Include="Resources\MultiSizeImage.cs" />
     <Compile Include="Utilities\Extensions.cs" />
+    <Compile Include="Utilities\GeometryHelpers.cs" />
     <Compile Include="Utilities\QueryHelpers.cs" />
     <Compile Include="Utilities\Utilities.cs" />
     <Compile Include="ValueConverters\BaseValueConverter.cs" />
@@ -105,12 +108,14 @@
     <Compile Include="ValueConverters\StringToVisibilityConverter.cs" />
     <Compile Include="ValueConverters\MenuItemTypeValueConverter.cs" />
     <Compile Include="ValueConverters\FeatureQueryToListConverter.cs" />
+    <Compile Include="ValueConverters\ValueToEnabledConverter - Copy.cs" />
     <Compile Include="ValueConverters\ValueToEnabledConverter.cs" />
     <Compile Include="ValueConverters\MenuTypeValueConverter.cs" />
     <Compile Include="ValueConverters\MenuWrapperContentConverter.cs" />
     <Compile Include="ViewModels\Base\BaseViewModel.cs" />
     <Compile Include="ViewModels\Base\RelayCommand.cs" />
     <Compile Include="ViewModels\Base\BaseSelectionViewModel.cs" />
+    <Compile Include="ViewModels\Design\MainWindowDesignModel.cs" />
     <Compile Include="ViewModels\GraphicOverlay.cs" />
     <Compile Include="ViewModels\LayerLoader.cs" />
     <Compile Include="ViewModels\MainWindowViewModel.cs" />

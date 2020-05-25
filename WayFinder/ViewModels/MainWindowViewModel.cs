@@ -34,7 +34,10 @@ namespace WayFinder
         /// </summary>
         public ApplicationMenuType CurrentMenu { get; set; } = ApplicationMenuType.MainMenu;
 
-        public bool IsLoading { get; private set; } = true;
+        /// <summary>
+        /// Flag to determine if a loading operation is being performed
+        /// </summary>
+        public bool IsLoading { get; protected set; } = true;
 
         #endregion
 
@@ -107,28 +110,7 @@ namespace WayFinder
         /// <returns></returns>
         private async Task FindRouteAsync()
         {
-            IsLoading = true;
-
-            try
-            {
-                // Extract the stops from the Scene View Model
-                List<Stop> stops = SceneViewModel.GetStops();
-
-                // Computer the route
-                GraphicsOverlay routeGraphics = await RouteSolver.Solve(SceneViewModel.Scene?.TransportationNetworks.FirstOrDefault(), stops);
-
-                // Add the graphic to the SceneViewModel
-                SceneViewModel.GraphicsOverlays.Add(routeGraphics);
-            }
-            catch(Exception ex)
-            {
-                MessageBox.Show(ex.ToString(), "Could not solve route");
-            }
-            finally
-            {
-                IsLoading = false;
-            }
-
+            await Task.CompletedTask;
         }
 
         #endregion

@@ -10,12 +10,13 @@
         UseLayoutRounding="True"
         WindowStartupLocation="CenterScreen"
         mc:Ignorable="d"
-        Title="MainWindow" 
+        Title="Campus Wayfinder" 
         d:DesignHeight="1080" d:DesignWidth="1920">
 
     <Grid>
 
-        <Grid Panel.ZIndex="2" Visibility="{Binding IsLoading, Converter={local:BooleanToVisibilityConverter}, Mode=OneWay}">
+        <!-- Loading screen -->
+        <Grid Panel.ZIndex="2" Visibility="{Binding IsLoading, Converter={local:BooleanToVisibilityConverter}, Mode=OneWay, FallbackValue=Collapsed}">
             <Border
                     Opacity="0.6"
                     Background="{StaticResource ForegroundDarkBrush}">
@@ -45,6 +46,16 @@
             <StackPanel>
                 <!-- Starting Building controls -->
                 <StackPanel DataContext="{Binding SceneViewModel}">
+                    <StackPanel Orientation="Horizontal">
+                        <fa5:SvgAwesome Icon="Solid_MapMarkerAlt"
+                                        Foreground="Red"
+                                        Height="20" />
+                        <TextBlock Text="Start"
+                                   FontSize="{StaticResource FontSizeLarge}"
+                                   Foreground="{StaticResource ForegroundDarkBrush}"
+                                   Margin="8 0"
+                                   />
+                    </StackPanel>
                     <TextBlock Text="Select a starting building" Style="{StaticResource MenuText}"/>
                     <ComboBox ItemsSource="{Binding Path=StartBuildingOptions}"
                           DisplayMemberPath="Value"
@@ -57,6 +68,8 @@
                           SelectedValuePath="Key"
                           SelectedValue="{Binding SelectedStartRoom, Mode=TwoWay}" />
 
+                    <!-- Floor selector -->
+                    <!-- Need to figure out a better solution to this
                     <StackPanel Visibility="{Binding SelectedStartBuilding, Converter={local:StringToVisibilityConverter}}">
                         <TextBlock Text="Select Starting Building Floors" 
                            HorizontalAlignment="Left"
@@ -67,6 +80,7 @@
                           SelectedValuePath="Key"
                           SelectedValue="{Binding SelectedStartBuildingFloor, Mode=TwoWay}" />
                     </StackPanel>
+                    -->
                 </StackPanel>
 
                 <Border BorderBrush="{StaticResource BackgroundSecondaryBrush}"
@@ -75,6 +89,17 @@
 
                 <!-- Destination building controls -->
                 <StackPanel DataContext="{Binding SceneViewModel}">
+                    <StackPanel Orientation="Horizontal">
+                        <fa5:SvgAwesome Icon="Solid_MapMarkerAlt"
+                                        Foreground="Green"
+                                        Height="20" />
+                        <TextBlock Text="Destination"
+                                   FontSize="{StaticResource FontSizeLarge}"
+                                   Foreground="{StaticResource ForegroundDarkBrush}"
+                                   Margin="8 0"
+                                   />
+                    </StackPanel>
+                    
                     <TextBlock Text="Select a destination building" Style="{StaticResource MenuText}"/>
                     <ComboBox ItemsSource="{Binding DestinationBuildingOptions}"
                           DisplayMemberPath="Value"
@@ -87,6 +112,8 @@
                           SelectedValuePath="Key"
                           SelectedValue="{Binding SelectedDestinationRoom, Mode=TwoWay}" />
 
+                    <!-- Floor selector -->
+                    <!-- Need a better solution for this 
                     <StackPanel Visibility="{Binding SelectedDestinationBuilding, Converter={local:StringToVisibilityConverter}}">
                         <TextBlock Text="Select Destination Building Floors" 
                            HorizontalAlignment="Left"
@@ -97,6 +124,7 @@
                           SelectedValuePath="Key"
                           SelectedValue="{Binding SelectedDestinationBuildingFloor, Mode=TwoWay}" />
                     </StackPanel>
+                    -->
                 </StackPanel>
 
                 <Border BorderBrush="{StaticResource BackgroundSecondaryBrush}"
@@ -104,7 +132,7 @@
                         Margin="0 16"/>
 
                 <!-- Scene data controls -->
-                <Border>
+                <StackPanel >
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -120,44 +148,65 @@
                                 Command="{Binding ClearCommand}" Padding="8 4"/>
 
                     </Grid>
-                </Border>
+                </StackPanel>
 
-                <!-- Route controls -->
-                <Grid Visibility="{Binding SceneViewModel.RoutingAvailable, Converter={local:BooleanToVisibilityConverter}}">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
+                <!-- Route Settings -->
+                <StackPanel Visibility="{Binding SceneViewModel.RoutingAvailable, Converter={local:BooleanToVisibilityConverter}}">
 
                     <Border BorderBrush="{StaticResource BackgroundSecondaryBrush}"
                         BorderThickness="0 1"
                         Margin="0 16 0 8"/>
 
-                    <Grid Grid.Row="1">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal">
+                        <fa5:SvgAwesome Icon="Solid_Cogs"
+                                        Foreground="{StaticResource ForegroundDarkBrush}"
+                                        Height="20" />
+                        <TextBlock Text="Route Settings"
+                                   FontSize="{StaticResource FontSizeLarge}"
+                                   Foreground="{StaticResource ForegroundDarkBrush}"
+                                   Margin="8 0"
+                                   />
+                    </StackPanel>
+                    
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
 
-                        <StackPanel Margin="0 0 0 16" Grid.Column="0">
-                            <Label Content="Restrictions" FontSize="{StaticResource FontSizeRegular}" Foreground="{StaticResource ForegroundLightBrush}"/>
-                            <RadioButton GroupName="Restrictions" IsChecked="True" Content="None" FontSize="{StaticResource FontSizeRegular}" Foreground="{StaticResource ForegroundLightBrush}"/>
-                            <RadioButton GroupName="Restrictions" Content="Avoid Stairs" FontSize="{StaticResource FontSizeRegular}" Foreground="{StaticResource ForegroundLightBrush}"/>
-                            <RadioButton GroupName="Restrictions" Content="Avoid Elevator" FontSize="{StaticResource FontSizeRegular}" Foreground="{StaticResource ForegroundLightBrush}"/>
-                        </StackPanel>
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
 
-                        <StackPanel Margin="0 0 0 16" Grid.Column="1">
-                            <Label Content="Routing Method" FontSize="{StaticResource FontSizeRegular}" Foreground="{StaticResource ForegroundLightBrush}"/>
-                            <RadioButton GroupName="RoutingMethod" IsChecked="True" Content="Fastest Route" FontSize="{StaticResource FontSizeRegular}" Foreground="{StaticResource ForegroundLightBrush}"/>
-                            <RadioButton GroupName="RoutingMethod" Content="Shortest Route" FontSize="{StaticResource FontSizeRegular}" Foreground="{StaticResource ForegroundLightBrush}"/>
-                        </StackPanel>
+                            <StackPanel Margin="0 0 0 16" Grid.Column="0">
+                                <Label Content="Restrictions" FontSize="{StaticResource FontSizeRegular}" Foreground="{StaticResource ForegroundLightBrush}"/>
+                                <RadioButton GroupName="Restrictions" 
+                                             IsChecked="{Binding SceneViewModel.RouteRestriction, Converter={local:EnumToBoolConverter}, ConverterParameter={x:Static local:RouteRestriction.None}}" 
+                                             Content="None" />
+                                <RadioButton GroupName="Restrictions" 
+                                             IsChecked="{Binding SceneViewModel.RouteRestriction, Converter={local:EnumToBoolConverter}, ConverterParameter={x:Static local:RouteRestriction.AvoidStairs}}" 
+                                             Content="Avoid Stairs" />
+                                <RadioButton GroupName="Restrictions" 
+                                             IsChecked="{Binding SceneViewModel.RouteRestriction, Converter={local:EnumToBoolConverter}, ConverterParameter={x:Static local:RouteRestriction.AvoidElevators}}" 
+                                             Content="Avoid Elevator" />
+                            </StackPanel>
+
+                            <StackPanel Margin="0 0 0 16" Grid.Column="1">
+                                <Label Content="Routing Method" FontSize="{StaticResource FontSizeRegular}" Foreground="{StaticResource ForegroundLightBrush}"/>
+                                <RadioButton GroupName="RoutingMethod" 
+                                             IsChecked="{Binding SceneViewModel.TravelMode, Converter={local:EnumToBoolConverter}, ConverterParameter={x:Static local:TravelMode.Fastest}}" 
+                                             Content="Fastest Route" />
+                                <RadioButton GroupName="RoutingMethod" 
+                                             IsChecked="{Binding SceneViewModel.TravelMode, Converter={local:EnumToBoolConverter}, ConverterParameter={x:Static local:TravelMode.Shortest}}" 
+                                             Content="Shortest Route"/>
+                            </StackPanel>
+
+                        </Grid>
 
                     </Grid>
-
-                    <Button Grid.Row="2" Content="Find Route" 
-                            Command="{Binding FindRouteCommand}" Padding="8 4"/>
-                </Grid>
+                </StackPanel>
 
             </StackPanel>
 

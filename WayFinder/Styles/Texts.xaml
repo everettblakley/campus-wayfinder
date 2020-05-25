@@ -2,6 +2,12 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:local="clr-namespace:WayFinder">
 
+    <!-- Set default radio button styles -->
+    <Style TargetType="{x:Type RadioButton}">
+        <Setter Property="FontSize" Value="{StaticResource FontSizeRegular}" />
+        <Setter Property="Foreground" Value="{StaticResource ForegroundLightBrush}" />
+    </Style>
+
     <Style TargetType="{x:Type TextBlock}" x:Key="MenuText">
         <Setter Property="FontSize" Value="{StaticResource FontSizeRegular}"/>
         <Setter Property="Foreground" Value="{StaticResource ForegroundLightBrush}" />

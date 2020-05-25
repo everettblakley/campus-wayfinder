@@ -43,5 +43,10 @@ namespace WayFinder
 
             return inputString.Replace("'", "''");
         }
+
+        public static bool IsNullOrEmpty(this string inputString)
+        {
+            return string.IsNullOrEmpty(inputString);
+        }
     }
 }
