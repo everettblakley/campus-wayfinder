@@ -1,17 +1,6 @@
-﻿using Esri.ArcGISRuntime.Data;
-using Esri.ArcGISRuntime.Mapping;
-using Esri.ArcGISRuntime.Symbology;
-using Esri.ArcGISRuntime.Tasks.NetworkAnalysis;
-using Esri.ArcGISRuntime.UI;
-using Esri.ArcGISRuntime.UI.Controls;
-using System;
-using System.Collections.Generic;
-using System.Linq;
+﻿using System;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Documents;
 using System.Windows.Input;
-using System.Windows.Media;
 
 namespace WayFinder
 {
@@ -28,11 +17,6 @@ namespace WayFinder
         #region Public Properties
 
         public SceneViewModel SceneViewModel { get; set; }
-
-        /// <summary>
-        /// The current menu
-        /// </summary>
-        public ApplicationMenuType CurrentMenu { get; set; } = ApplicationMenuType.MainMenu;
 
         /// <summary>
         /// Flag to determine if a loading operation is being performed
@@ -56,7 +40,7 @@ namespace WayFinder
         /// <summary>
         /// Command to compute and find the route
         /// </summary>
-        public ICommand FindRouteCommand { get; set; }
+        public ICommand HomeCommand { get; set; }
 
         #endregion
 
@@ -72,8 +56,8 @@ namespace WayFinder
 
             // Set up commands
             ClearCommand = new RelayCommand(Clear);
-            ZoomToRouteCommand = new RelayCommand(PerformZoom);
-            FindRouteCommand = new RelayCommand(async () => await FindRouteAsync());
+            ZoomToRouteCommand = new RelayCommand(async () => await PerformZoom());
+            HomeCommand = new RelayCommand(GoToHome);
 
             SceneViewModel.Scene.Loaded += Scene_Loaded;
         }
@@ -99,18 +83,18 @@ namespace WayFinder
         /// <summary>
         /// Calls methods on the <see cref="SceneViewModel"/> to zoom to appropriate features
         /// </summary>
-        private void PerformZoom()
+        private async Task PerformZoom()
         {
-
+            await SceneViewModel.ZoomToRoute();
         }
 
         /// <summary>
         /// Calls the appropriate methods on the <see cref="SceneViewModel"/> to compute the route
         /// </summary>
         /// <returns></returns>
-        private async Task FindRouteAsync()
+        private void GoToHome()
         {
-            await Task.CompletedTask;
+            SceneViewModel.ResetCamera();
         }
 
         #endregion

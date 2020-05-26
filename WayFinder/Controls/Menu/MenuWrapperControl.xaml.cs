@@ -5,7 +5,7 @@ namespace WayFinder
     /// <summary>
     /// Interaction logic for MenuWrapperControl.xaml
     /// </summary>
-    public partial class MenuWrapperControl : BaseMenu
+    public partial class MenuWrapperControl : UserControl
     {
         public MenuWrapperControl()
         {

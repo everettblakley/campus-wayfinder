@@ -9,8 +9,15 @@ using System.Windows;
 
 namespace WayFinder
 {
+    /// <summary>
+    /// Collection of methods to load the requisite data from the resources directory
+    /// </summary>
     public static class LayerLoader
     {
+        /// <summary>
+        /// Loads the scene from the mobile scene package shipped with the project
+        /// </summary>
+        /// <returns></returns>
         public static async Task<Scene> LoadScene()
         {
             // Create new scene
@@ -18,16 +25,20 @@ namespace WayFinder
 
             try
             {
+                // Get the path to the mobile scene package
                 var mobileScenePackagePath = MobilePackages.ScenePackage();
 
+                // Load it
                 MobileScenePackage package = await MobileScenePackage.OpenAsync(mobileScenePackagePath);
 
                 await package.LoadAsync();
-
+                
                 Scene mapPackageScene = package.Scenes.First();
 
                 scene = mapPackageScene;
 
+                // Change the viewpoint so it doesn't zoom the scene in once it's loaded
+                // I don't actually think this works
                 scene.InitialViewpoint = null;
 
             }
@@ -38,8 +49,6 @@ namespace WayFinder
 
             return scene;
         }
-
-        public static string NoFeaturesQuery = "FID IS NULL";
 
         /// <summary>
         /// Loads the building outlines feature layer and sets up the solid fill symbology
@@ -101,7 +110,7 @@ namespace WayFinder
         }
 
         /// <summary>
-        /// Loads the rooms feature layer from the shapefil and set the symbology
+        /// Loads the rooms feature layer
         /// </summary>
         /// <returns></returns>
         public static FeatureLayer LoadRooms(Scene scene)
@@ -117,7 +126,7 @@ namespace WayFinder
         }
 
         /// <summary>
-        /// Load the endpoints feature layer into a feature table
+        /// Load the endpoints feature layer from a shapefile, because for some reason, the mobile scene package layer doesn't work
         /// </summary>
         /// <returns></returns>
         public static async Task<FeatureLayer> LoadEndpoints()

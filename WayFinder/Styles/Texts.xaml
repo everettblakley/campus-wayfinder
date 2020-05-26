@@ -8,7 +8,7 @@
         <Setter Property="Foreground" Value="{StaticResource ForegroundLightBrush}" />
     </Style>
 
-    <Style TargetType="{x:Type TextBlock}" x:Key="MenuText">
+    <Style TargetType="{x:Type TextBlock}">
         <Setter Property="FontSize" Value="{StaticResource FontSizeRegular}"/>
         <Setter Property="Foreground" Value="{StaticResource ForegroundLightBrush}" />
     </Style>

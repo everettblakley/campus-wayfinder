@@ -49,6 +49,12 @@ namespace WayFinder
             return envelopeBuilder.Extent;
         }
 
+        /// <summary>
+        /// Constructs an envelope that contains all geometries passed in
+        /// </summary>
+        /// <param name="geometries">List of geometries</param>
+        /// <param name="scaleFactor">A factor to expand the envelope by</param>
+        /// <returns></returns>
         public static Envelope ConstructBoundingEnvelope(IEnumerable<Geometry> geometries, double scaleFactor = 1.3)
         {
             if (geometries.Count() == 0)

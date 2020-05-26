@@ -1,13 +1,12 @@
-﻿<local:BaseMenu x:Class="WayFinder.MenuWrapperControl"
+﻿<UserControl     x:Class="WayFinder.MenuWrapperControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:WayFinder"
-             mc:Ignorable="d" 
-             d:DataContext="{x:Static local:MenuDesignModel.Instance}">
+             mc:Ignorable="d" >
 
-    <local:BaseMenu.Template>
+    <UserControl.Template>
         <ControlTemplate TargetType="UserControl">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -25,13 +24,12 @@
 
                     <StackPanel>
                         <!-- Static menu header -->
-                        <StackPanel Orientation="Horizontal" Margin="0 0 0 16">
-                            <TextBlock Text="{StaticResource FontAwesomeMapIcon}"
-                                       FontSize="{StaticResource FontSizeLarge}"
-                                       FontFamily="{StaticResource FontAwesomeSolid}"
-                                       Foreground="{StaticResource ForegroundVeryDarkBrush}"
-                                       VerticalAlignment="Center"
-                                       Margin="16 0"/>
+                        <StackPanel Orientation="Horizontal" Margin="0 0 0 8">
+                            <Image Source="/Images/uleth_logo.png"
+                                   Height="50"
+                                   Margin="0 0 16 0"
+                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                   SnapsToDevicePixels="True" />
 
                             <TextBlock Text="Campus WayFinder" 
                                FontSize="{StaticResource FontSizeLarge}"
@@ -39,47 +37,12 @@
                                VerticalAlignment="Center"/>
                         </StackPanel>
 
-                        <!-- TODO: change this to a ContentControl bound to MainWindowViewModel.CurrentMenu -->
-                        <!-- TODO: dynamically load menu content -->
-                        <!-- local:MainMenuControl /-->
-
-                        <!-- Menu content -->
-
+                        <!-- Menu content-->
                         <ContentPresenter />
 
                     </StackPanel>
                 </Border>
-
-                <!-- TODO: Implement collapsing menu -->
-                <!-- 
-        <Button Grid.Column="1"
-                VerticalAlignment="Top"
-                HorizontalAlignment="Right"
-                x:Name="CollapseButton"
-                Command="{Binding CollapseCommand}">
-            <Border
-                Padding="8 24"
-                Background="{StaticResource BackgroundPrimaryBrush}"
-                CornerRadius="0 8 8 0"
-                Width="{Binding TabWidth}">
-                <TextBlock Text="{StaticResource FontAwesomeChevron}"
-                       Foreground="{StaticResource ForegroundLightBrush}"
-                       FontFamily="{StaticResource FontAwesomeSolid}"
-                       FontSize="{StaticResource FontSizeLarge}">
-                    <TextBlock.RenderTransformOrigin>
-                        <Point X="0.5" Y="0.5" />
-                    </TextBlock.RenderTransformOrigin>
-                    <TextBlock.RenderTransform>
-                        <RotateTransform Angle="90" />
-                    </TextBlock.RenderTransform>
-                </TextBlock>
-
-            </Border>
-        </Button>
-        -->
-
             </Grid>
-
         </ControlTemplate>
-    </local:BaseMenu.Template>
-</local:BaseMenu>
+    </UserControl.Template>
+</UserControl>

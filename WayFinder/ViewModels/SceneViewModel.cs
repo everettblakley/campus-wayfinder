@@ -80,7 +80,7 @@ namespace WayFinder
                     GraphicsOverlays.Remove(_routeGraphics);
 
                 // Computer the route
-                _routeGraphics = await RouteSolver.Solve(Scene.TransportationNetworks?.FirstOrDefault(), stops);
+                _routeGraphics = await RouteSolver.Solve(Scene.TransportationNetworks?.FirstOrDefault(), stops, TravelMode, RouteRestriction);
                 GraphicsOverlays.Add(_routeGraphics);
 
                 // Set the envelope to the extent of the route
@@ -97,6 +97,27 @@ namespace WayFinder
             }
         }
 
+        internal void ResetCamera()
+        {
+            Camera = defaultCamera;
+            OnPropertyChanged(nameof(Camera));
+        }
+
+        internal async Task ZoomToRoute()
+        {
+            if (_routeGraphics != null)
+            {
+                Envelope = GeometryHelpers.ConstructBoundingEnvelope(_routeGraphics.Graphics.Select(graphic => graphic.Geometry));
+            }
+            else
+            {
+                if (!SelectedStartRoom.IsNullOrEmpty() && !SelectedDestinationRoom.IsNullOrEmpty())
+                    Envelope = GeometryHelpers.ConstructBoundingEnvelope(_routeEndpointGraphics.Graphics.Select(graphic => graphic.Geometry));
+                else
+                    await SetViewpointOnBuildingSelected();
+            }
+        }
+
         #endregion
 
         #region Private Properties
@@ -104,14 +125,31 @@ namespace WayFinder
         #region Private Routing Properties
 
         /// <summary>
-        /// Private variable for the restrictions placed on the route
+        /// Private variable for the restrictions placed on the route, default to none
         /// </summary>
-        private RouteRestriction _routeRestriction { get; set; } = RouteRestriction.None;
+        private RouteRestrictions _routeRestriction { get; set; } = RouteRestrictions.None;
 
-        private TravelMode _travelMode { get; set; } = TravelMode.Fastest;
+        /// <summary>
+        /// Private property for the route travel mode, default to fastest
+        /// </summary>
+        private TravelModes _travelMode { get; set; } = TravelModes.Fastest;
+
+        /// <summary>
+        /// Graphics overlay for the endpoints of the route
+        /// </summary>
+        private GraphicsOverlay _routeEndpointGraphics { get; set; }
+
+        /// <summary>
+        /// Graphics overlay for the route itself
+        /// </summary>
+        private GraphicsOverlay _routeGraphics { get; set; }
+
+        /// <summary>
+        /// Flag for if the routing task is already taking place
+        /// </summary>
+        private bool _routing = false;
 
         #endregion
-
 
         #region Miscellaneous
 
@@ -126,25 +164,13 @@ namespace WayFinder
         private Scene _scene { get; set; }
 
         /// <summary>
-        /// Surface to get elevation properties from
-        /// </summary>
-        private Surface _baseSurface { get; set; }
-
-        /// <summary>
         /// Private variable to show no features in a layer
         /// </summary>
         private static string _showNoFeaturesExpression = "OBJECTID IS NULL";
 
-        private bool _routing = false;
-
         #endregion
 
         #region Private SceneView Properties
-
-        /// <summary>
-        /// Default camera position for when the application first loads
-        /// </summary>
-        private readonly static Camera defaultCamera = new Camera(new MapPoint(-112.8523, 49.6758, 1222.2906), 274.3300, 70.0749, 0);
 
         /// <summary>
         /// Private camera variable
@@ -165,10 +191,6 @@ namespace WayFinder
         /// Any graphics to be displayed on the scene
         /// </summary>
         private GraphicsOverlayCollection _graphicsOverlays { get; set; }
-
-        private GraphicsOverlay _routeEndpointGraphics { get; set; }
-        
-        private GraphicsOverlay _routeGraphics { get; set; }
 
         #endregion
 
@@ -228,6 +250,12 @@ namespace WayFinder
         #region Public Properties
 
         #region Misc
+
+        /// <summary>
+        /// Default camera position for when the application first loads
+        /// </summary>
+        public readonly static Camera defaultCamera = new Camera(new MapPoint(-112.8523, 49.6758, 1222.2906), 274.3300, 70.0749, 0);
+
         /// <summary>
         /// Public getter for the busy flag
         /// </summary>
@@ -246,30 +274,50 @@ namespace WayFinder
             set { _scene = value; }
         }
 
+        /// <summary>
+        /// Public getter for the buildings layer
+        /// </summary>
         public FeatureLayer BuildingsSolidLayer => _buildingsSolidLayer;
+
+        /// <summary>
+        /// Public getter for the rooms layer
+        /// </summary>
         public FeatureLayer RoomsLayer => _roomsLayer;
 
         #endregion
 
-        #region Routing Properties 
-
-        public bool RoutingAvailable => !(SelectedStartBuilding.IsNullOrEmpty()
-                                        || SelectedDestinationBuilding.IsNullOrEmpty()
-                                        || SelectedStartRoom.IsNullOrEmpty()
-                                        || SelectedDestinationRoom.IsNullOrEmpty());
-
+        #region Public Routing Properties 
+        
+        /// <summary>
+        /// Public getter for the stops of the route
+        /// </summary>
+        /// <returns></returns>
         public List<Stop> GetStops() => _routeEndpointGraphics.Graphics.Select(graphic => new Stop((MapPoint)graphic.Geometry)).ToList();
 
-        public RouteRestriction RouteRestriction
+        /// <summary>
+        /// Public getter/setter for the route restrictions. Setting property will re-calculate the route
+        /// </summary>
+        public RouteRestrictions RouteRestriction
         {
             get { return _routeRestriction; }
-            set { _routeRestriction = value; }
+            set 
+            { 
+                _routeRestriction = value;
+                Dispatcher.CurrentDispatcher.InvokeAsync(async () => await FindRoute());
+            }
         }
 
-        public TravelMode TravelMode
+        /// <summary>
+        /// Public getter/setter for the route travel mode. Setting property will re-calculate the route
+        /// </summary>
+        public TravelModes TravelMode
         {
             get { return _travelMode; }
-            set { _travelMode = value; }
+            set 
+            { 
+                _travelMode = value;
+                Dispatcher.CurrentDispatcher.InvokeAsync(async () => await FindRoute());
+            }
         }
 
         #endregion
@@ -541,7 +589,6 @@ namespace WayFinder
 
             // Clear the graphics
             GraphicsOverlays.ToList().ForEach(graphicsOverlay => graphicsOverlay.Graphics?.Clear());
-
         }
 
         #region Feature Layer Methods
@@ -614,9 +661,6 @@ namespace WayFinder
         /// <returns></returns>
         private async Task SetViewpointOnRoomSelected(string roomGUID, BuildingType buildingType)
         {
-            // Clear the currently selected room
-            _roomsLayer.ClearSelection();
-
             if (roomGUID.IsNullOrEmpty())
                 return;
 
@@ -630,14 +674,8 @@ namespace WayFinder
                 return;
             }
 
-            // Get the first room
-            var room = roomFeatures.First();
-
-            // Add it to the layer selection of the _roomsLayer
-            //_roomsLayer.SelectFeature(room);
-
             // Set the marker for the room
-            await SetRouteMarkerGraphic(roomGUID, buildingType);
+            await SetRouteGraphics(roomGUID, buildingType);
         }
 
         /// <summary>
@@ -645,7 +683,7 @@ namespace WayFinder
         /// </summary>
         /// <param name="room"></param>
         /// <returns></returns>
-        private async Task SetRouteMarkerGraphic(string roomGUID, BuildingType buildingType)
+        private async Task SetRouteGraphics(string roomGUID, BuildingType buildingType)
         {
             // create the query for the room
             var endpointQuery = new QueryParameters()
@@ -808,9 +846,13 @@ namespace WayFinder
 
             try
             {
+                // Whenever the room options are re-built, we must have switched buildings
+                // thus, we remove any route graphics
+                if (_routeGraphics != null && GraphicsOverlays.Contains(_routeGraphics))
+                    GraphicsOverlays.Remove(_routeGraphics);
+
                 // Query the endpoints layer
                 var endpointResults = await _endpointsLayer.FeatureTable.QueryFeaturesAsync(query);
-
 
                 // Filter out the endpoints with no Room GUID
                 var filteredEnpoints = endpointResults.Where(room => !room.Attributes["ROOMGUID"].ToString().IsNullOrEmpty())
@@ -857,7 +899,7 @@ namespace WayFinder
                     if (_selectedStartRoomKey.IsNullOrEmpty())
                     {
                         _selectedStartRoomKey = defaultRoom;
-                        await SetRouteMarkerGraphic(defaultRoom, BuildingType.Start);
+                        await SetRouteGraphics(defaultRoom, BuildingType.Start);
                     }
                     StartBuildingRoomOptions = rooms;
                 }

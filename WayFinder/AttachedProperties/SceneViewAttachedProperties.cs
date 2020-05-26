@@ -2,20 +2,14 @@
 using Esri.ArcGISRuntime.Mapping;
 using Esri.ArcGISRuntime.UI;
 using Esri.ArcGISRuntime.UI.Controls;
-using System;
-using System.Collections.Generic;
-using System.Drawing;
-using System.Linq;
-using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Documents;
 
 namespace WayFinder
 {
     /// <summary>
     /// Attached property for a <see cref="SceneView"/> that sets the viewpoint of the camera when changed
     /// </summary>
-    public class CameraAttachedProperty : BaseAttachedProperty<CameraAttachedProperty, Camera>
+    public class SceneCameraAttachedProperty : BaseAttachedProperty<SceneCameraAttachedProperty, Camera>
     {
         public override async void OnValueChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
         {
