@@ -26,9 +26,9 @@
                         <!-- Static menu header -->
                         <StackPanel Orientation="Horizontal" Margin="0 0 0 8">
                             <Image Source="/Images/uleth_logo.png"
-                                   Height="50"
+                                   Height="75"
                                    Margin="0 0 16 0"
-                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                   RenderOptions.BitmapScalingMode="Fant"
                                    SnapsToDevicePixels="True" />
 
                             <TextBlock Text="Campus WayFinder" 

@@ -8,12 +8,12 @@
         <Setter Property="Foreground" Value="{StaticResource ForegroundLightBrush}" />
     </Style>
 
-    <Style TargetType="{x:Type TextBlock}">
-        <Setter Property="FontSize" Value="{StaticResource FontSizeRegular}"/>
+    <Style TargetType="{x:Type TextBlock}" x:Key="BaseTextBlockStyle">
+        <Setter Property="FontSize" Value="{StaticResource FontSizeRegular}" />
         <Setter Property="Foreground" Value="{StaticResource ForegroundLightBrush}" />
     </Style>
 
-    <Style TargetType="{x:Type TextBlock}" x:Key="BaseTextBlockStyle">
+    <Style TargetType="{x:Type Label}">
         <Setter Property="FontSize" Value="{StaticResource FontSizeRegular}" />
         <Setter Property="Foreground" Value="{StaticResource ForegroundLightBrush}" />
     </Style>

@@ -9,6 +9,7 @@
         WindowState="Maximized"
         UseLayoutRounding="True"
         WindowStartupLocation="CenterScreen"
+        Icon="Images/icon.ico"
         mc:Ignorable="d"
         Title="Campus Wayfinder" 
         d:DesignHeight="1080" d:DesignWidth="1920">
@@ -94,13 +95,13 @@
                                    Margin="8 0"
                                    />
                     </StackPanel>
-                    <TextBlock Text="Select a starting building" Style="{StaticResource MenuText}"/>
+                    <TextBlock Text="Select a starting building" Style="{StaticResource BaseTextBlockStyle}"/>
                     <ComboBox ItemsSource="{Binding Path=StartBuildingOptions}"
                           DisplayMemberPath="Value"
                           SelectedValuePath="Key"
                           SelectedValue="{Binding SelectedStartBuilding, Mode=TwoWay}" />
 
-                    <TextBlock Text="Select a starting room" Style="{StaticResource MenuText}"/>
+                    <TextBlock Text="Select a starting room" Style="{StaticResource BaseTextBlockStyle}"/>
                     <ComboBox ItemsSource="{Binding StartBuildingRoomOptions}"
                           DisplayMemberPath="Value"
                           SelectedValuePath="Key"
@@ -138,13 +139,13 @@
                                    />
                     </StackPanel>
 
-                    <TextBlock Text="Select a destination building" Style="{StaticResource MenuText}"/>
+                    <TextBlock Text="Select a destination building" Style="{StaticResource BaseTextBlockStyle}"/>
                     <ComboBox ItemsSource="{Binding DestinationBuildingOptions}"
                           DisplayMemberPath="Value"
                           SelectedValuePath="Key"
                           SelectedValue="{Binding SelectedDestinationBuilding, Mode=TwoWay}" />
 
-                    <TextBlock Text="Select a destination room" Style="{StaticResource MenuText}"/>
+                    <TextBlock Text="Select a destination room" Style="{StaticResource BaseTextBlockStyle}"/>
                     <ComboBox ItemsSource="{Binding DestinationBuildingRoomOptions}"
                           DisplayMemberPath="Value"
                           SelectedValuePath="Key"
@@ -164,6 +165,34 @@
                     </StackPanel>
                     -->
                 </StackPanel>
+
+                <!-- Better controls for floor selection
+                <StackPanel>
+                    <Border BorderBrush="{StaticResource BackgroundSecondaryBrush}"
+                        BorderThickness="0 1"
+                        Margin="0 16 0 8"/>
+
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Text="Start Building Floors" />
+                            <ItemsControl>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <Border />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                    </StackPanel>
+                </StackPanel>
+                -->
 
                 <!-- Route Settings -->
                 <StackPanel>
@@ -195,7 +224,7 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Margin="0 0 0 16" Grid.Column="0">
-                                <Label Content="Restrictions" FontSize="{StaticResource FontSizeRegular}" Foreground="{StaticResource ForegroundLightBrush}"/>
+                                <Label Content="Restrictions" />
                                 <RadioButton GroupName="Restrictions" 
                                              IsChecked="{Binding SceneViewModel.RouteRestriction, Converter={local:EnumToBoolConverter}, ConverterParameter={x:Static local:RouteRestrictions.None}}" 
                                              Content="None" />
@@ -208,7 +237,7 @@
                             </StackPanel>
 
                             <StackPanel Margin="0 0 0 16" Grid.Column="1">
-                                <Label Content="Routing Method" FontSize="{StaticResource FontSizeRegular}" Foreground="{StaticResource ForegroundLightBrush}"/>
+                                <Label Content="Routing Method" />
                                 <RadioButton GroupName="RoutingMethod" 
                                              IsChecked="{Binding SceneViewModel.TravelMode, Converter={local:EnumToBoolConverter}, ConverterParameter={x:Static local:TravelModes.Fastest}}" 
                                              Content="Fastest Route" />

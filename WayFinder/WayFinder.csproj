@@ -76,6 +76,12 @@
     <Compile Include="Animations\StoryboardHelpers.cs" />
     <Compile Include="AttachedProperties\BaseAttachedProperty.cs" />
     <Compile Include="AttachedProperties\SceneViewAttachedProperties.cs" />
+    <Compile Include="Controls\FloorVisibilityButton.xaml.cs">
+      <DependentUpon>FloorVisibilityButton.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Controls\FloorVisibilityControl.xaml.cs">
+      <DependentUpon>FloorVisibilityControl.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Controls\Menu\MenuWrapperControl.xaml.cs">
       <DependentUpon>MenuWrapperControl.xaml</DependentUpon>
     </Compile>
@@ -107,6 +113,14 @@
     <Compile Include="ViewModels\MapViewModel.cs" />
     <Compile Include="ViewModels\RouteSolver.cs" />
     <Compile Include="ViewModels\SceneViewModel.cs" />
+    <Page Include="Controls\FloorVisibilityButton.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Controls\FloorVisibilityControl.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <Page Include="Controls\Menu\MenuWrapperControl.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -158,6 +172,7 @@
       <DependentUpon>Settings.settings</DependentUpon>
       <DesignTimeSharedInput>True</DesignTimeSharedInput>
     </Compile>
+    <Resource Include="Images\icon.ico" />
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>
