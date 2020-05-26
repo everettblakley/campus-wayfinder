@@ -467,6 +467,8 @@ namespace WayFinder
             set
             {
                 _selectedStartFloorKey = value;
+                if (_selectedStartBuildingKey == _selectedDestinationBuildingKey)
+                    _selectedDestinationFloorKey = value;
                 Dispatcher.CurrentDispatcher.InvokeAsync(() => UpdateRoomsDefinitionQuery());
             }
         }
@@ -476,6 +478,8 @@ namespace WayFinder
             set
             {
                 _selectedDestinationFloorKey = value;
+                if (_selectedStartBuildingKey == _selectedDestinationBuildingKey)
+                    _selectedStartFloorKey = value;
                 Dispatcher.CurrentDispatcher.InvokeAsync(() => UpdateRoomsDefinitionQuery());
             }
         }
@@ -547,8 +551,9 @@ namespace WayFinder
             }
 
             // Set the building name and relevant floors for the destination building
+            // Only if they are different buildings
             string destinationFloorQuery = "";
-            if (!selectedDestinationBuilding.IsNullOrEmpty())
+            if (!selectedDestinationBuilding.IsNullOrEmpty() && selectedDestinationBuilding != selectedStartBuilding)
             {
                 destinationFloorQuery = "(BNAME = " + selectedDestinationBuilding.WrapInSingleQuotes();
                 if (SelectedDestinationBuildingFloor != -1)
@@ -618,19 +623,19 @@ namespace WayFinder
         private async void LoadScene()
         {
             // Get the scene from the mobile scene package
-            Scene = await LayerLoader.LoadScene();
+            Scene = await DataManager.LoadScene();
             //Scene.Basemap = null;
 
             // Load in the buildings layers
-            _buildingsSolidLayer = LayerLoader.LoadSolidBuildings(Scene);
-            _buildingsWireframeLayer = LayerLoader.LoadWireframeBuildings(Scene);
+            _buildingsSolidLayer = await DataManager.LoadSolidBuildings(Scene);
+            _buildingsWireframeLayer = await DataManager.LoadWireframeBuildings(Scene);
 
             // Populate the drop down options
             await LoadBuildingOptions();
 
             // Load in the rooms and endpoints layer
-            _roomsLayer = LayerLoader.LoadRooms(Scene);
-            _endpointsLayer = await LayerLoader.LoadEndpoints();
+            _roomsLayer = await  DataManager.LoadRooms(Scene);
+            _endpointsLayer = await DataManager.LoadEndpoints();
         }
 
         #endregion
@@ -917,6 +922,10 @@ namespace WayFinder
         #endregion
     }
 
+
+    /// <summary>
+    /// Class used to compare <see cref="Feature"/>
+    /// </summary>
     public class FeatureCompararer : IEqualityComparer<Feature>
     {
         private string _fieldName;

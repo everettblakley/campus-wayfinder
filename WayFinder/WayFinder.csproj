@@ -17,6 +17,21 @@
     <Deterministic>true</Deterministic>
     <NuGetPackageImportStamp>
     </NuGetPackageImportStamp>
+    <PublishUrl>publish\</PublishUrl>
+    <Install>true</Install>
+    <InstallFrom>Disk</InstallFrom>
+    <UpdateEnabled>false</UpdateEnabled>
+    <UpdateMode>Foreground</UpdateMode>
+    <UpdateInterval>7</UpdateInterval>
+    <UpdateIntervalUnits>Days</UpdateIntervalUnits>
+    <UpdatePeriodically>false</UpdatePeriodically>
+    <UpdateRequired>false</UpdateRequired>
+    <MapFileExtensions>true</MapFileExtensions>
+    <ApplicationRevision>0</ApplicationRevision>
+    <ApplicationVersion>1.0.0.%2a</ApplicationVersion>
+    <IsWebBootstrapper>false</IsWebBootstrapper>
+    <UseApplicationTrust>false</UseApplicationTrust>
+    <BootstrapperEnabled>true</BootstrapperEnabled>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
     <PlatformTarget>AnyCPU</PlatformTarget>
@@ -27,6 +42,8 @@
     <DefineConstants>DEBUG;TRACE</DefineConstants>
     <ErrorReport>prompt</ErrorReport>
     <WarningLevel>4</WarningLevel>
+    <DocumentationFile>
+    </DocumentationFile>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
     <PlatformTarget>AnyCPU</PlatformTarget>
@@ -36,6 +53,9 @@
     <DefineConstants>TRACE</DefineConstants>
     <ErrorReport>prompt</ErrorReport>
     <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ApplicationIcon>Images\icon.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="Esri.ArcGISRuntime, Version=100.8.0.0, Culture=neutral, PublicKeyToken=8fc3cc631e44ad86, processorArchitecture=MSIL">
@@ -54,6 +74,12 @@
     <Reference Include="System" />
     <Reference Include="System.Data" />
     <Reference Include="System.Drawing" />
+    <Reference Include="System.IO.Compression, Version=4.1.2.0, Culture=neutral, PublicKeyToken=b77a5c561934e089, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.IO.Compression.4.3.0\lib\net46\System.IO.Compression.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.IO.Compression.FileSystem" />
     <Reference Include="System.Xml" />
     <Reference Include="Microsoft.CSharp" />
     <Reference Include="System.Core" />
@@ -72,24 +98,14 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </ApplicationDefinition>
-    <Compile Include="Animations\MenuAnimations.cs" />
-    <Compile Include="Animations\StoryboardHelpers.cs" />
     <Compile Include="AttachedProperties\BaseAttachedProperty.cs" />
     <Compile Include="AttachedProperties\SceneViewAttachedProperties.cs" />
-    <Compile Include="Controls\FloorVisibilityButton.xaml.cs">
-      <DependentUpon>FloorVisibilityButton.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Controls\FloorVisibilityControl.xaml.cs">
-      <DependentUpon>FloorVisibilityControl.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Controls\Menu\MenuWrapperControl.xaml.cs">
       <DependentUpon>MenuWrapperControl.xaml</DependentUpon>
     </Compile>
     <Compile Include="DataModels\BuildingType.cs" />
-    <Compile Include="DataModels\Data.cs" />
     <Compile Include="DataModels\RouteRestrictions.cs" />
     <Compile Include="DataModels\TravelModes.cs" />
-    <Compile Include="Resources\MultiSizeImage.cs" />
     <Compile Include="Utilities\Extensions.cs" />
     <Compile Include="Utilities\GeometryHelpers.cs" />
     <Compile Include="Utilities\QueryHelpers.cs" />
@@ -98,29 +114,17 @@
     <Compile Include="ValueConverters\BooleanToVisibilityConverter.cs" />
     <Compile Include="ValueConverters\CameraToStringConverter.cs" />
     <Compile Include="ValueConverters\InverseBooleanConverter.cs" />
-    <Compile Include="ValueConverters\LoadStatusToVisibilityConverter.cs" />
     <Compile Include="ValueConverters\StringToVisibilityConverter.cs" />
-    <Compile Include="ValueConverters\FeatureQueryToListConverter.cs" />
     <Compile Include="ValueConverters\EnumToBoolConverter.cs" />
     <Compile Include="ValueConverters\ValueToEnabledConverter.cs" />
     <Compile Include="ViewModels\Base\BaseViewModel.cs" />
     <Compile Include="ViewModels\Base\RelayCommand.cs" />
-    <Compile Include="ViewModels\GraphicOverlay.cs" />
-    <Compile Include="ViewModels\LayerLoader.cs" />
+    <Compile Include="Utilities\DataManager.cs" />
     <Compile Include="ViewModels\MainWindowViewModel.cs" />
     <Compile Include="ViewModels\Menu\Design\MenuWrapperDesignModel.cs" />
     <Compile Include="ViewModels\Menu\MenuWrapperViewModel.cs" />
-    <Compile Include="ViewModels\MapViewModel.cs" />
     <Compile Include="ViewModels\RouteSolver.cs" />
     <Compile Include="ViewModels\SceneViewModel.cs" />
-    <Page Include="Controls\FloorVisibilityButton.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="Controls\FloorVisibilityControl.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
     <Page Include="Controls\Menu\MenuWrapperControl.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -145,10 +149,6 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Styles\ComboBoxes.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
     <Page Include="Styles\Fonts.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -172,96 +172,12 @@
       <DependentUpon>Settings.settings</DependentUpon>
       <DesignTimeSharedInput>True</DesignTimeSharedInput>
     </Compile>
+    <Resource Include="Images\Wayfinder_logo.png" />
     <Resource Include="Images\icon.ico" />
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>
     </EmbeddedResource>
-    <Resource Include="Resources\MobileScenePackage.mspk" />
-    <None Include="Resources\Shapefiles\Barriers1.cpg" />
-    <None Include="Resources\Shapefiles\Barriers1.dbf" />
-    <None Include="Resources\Shapefiles\Barriers1.prj" />
-    <None Include="Resources\Shapefiles\Barriers1.sbn" />
-    <None Include="Resources\Shapefiles\Barriers1.sbx" />
-    <None Include="Resources\Shapefiles\Barriers1.shp" />
-    <None Include="Resources\Shapefiles\Barriers1.shx" />
-    <None Include="Resources\Shapefiles\BuildingCameraPositions.cpg" />
-    <None Include="Resources\Shapefiles\BuildingCameraPositions.dbf" />
-    <None Include="Resources\Shapefiles\BuildingCameraPositions.prj" />
-    <None Include="Resources\Shapefiles\BuildingCameraPositions.sbn" />
-    <None Include="Resources\Shapefiles\BuildingCameraPositions.sbx" />
-    <None Include="Resources\Shapefiles\BuildingCameraPositions.shp" />
-    <None Include="Resources\Shapefiles\BuildingCameraPositions.shx" />
-    <None Include="Resources\Shapefiles\Endpoints.cpg" />
-    <None Include="Resources\Shapefiles\Endpoints.dbf" />
-    <None Include="Resources\Shapefiles\Endpoints.prj" />
-    <None Include="Resources\Shapefiles\Endpoints.sbn" />
-    <None Include="Resources\Shapefiles\Endpoints.sbx" />
-    <None Include="Resources\Shapefiles\Endpoints.shp" />
-    <None Include="Resources\Shapefiles\Endpoints.shx" />
-    <None Include="Resources\Shapefiles\Outlines.cpg" />
-    <None Include="Resources\Shapefiles\Outlines.dbf" />
-    <None Include="Resources\Shapefiles\Outlines.prj" />
-    <None Include="Resources\Shapefiles\Outlines.sbn" />
-    <None Include="Resources\Shapefiles\Outlines.sbx" />
-    <None Include="Resources\Shapefiles\Outlines.shp" />
-    <None Include="Resources\Shapefiles\Outlines.shx" />
-    <None Include="Resources\Shapefiles\Paths.cpg" />
-    <None Include="Resources\Shapefiles\Paths.dbf" />
-    <None Include="Resources\Shapefiles\Paths.prj" />
-    <None Include="Resources\Shapefiles\Paths.sbn" />
-    <None Include="Resources\Shapefiles\Paths.sbx" />
-    <None Include="Resources\Shapefiles\Paths.shp" />
-    <None Include="Resources\Shapefiles\Paths.shx" />
-    <None Include="Resources\Shapefiles\PolygonBarriers1.cpg" />
-    <None Include="Resources\Shapefiles\PolygonBarriers1.dbf" />
-    <None Include="Resources\Shapefiles\PolygonBarriers1.prj" />
-    <None Include="Resources\Shapefiles\PolygonBarriers1.sbn" />
-    <None Include="Resources\Shapefiles\PolygonBarriers1.sbx" />
-    <None Include="Resources\Shapefiles\PolygonBarriers1.shp" />
-    <None Include="Resources\Shapefiles\PolygonBarriers1.shx" />
-    <None Include="Resources\Shapefiles\PolylineBarriers1.cpg" />
-    <None Include="Resources\Shapefiles\PolylineBarriers1.dbf" />
-    <None Include="Resources\Shapefiles\PolylineBarriers1.prj" />
-    <None Include="Resources\Shapefiles\PolylineBarriers1.sbn" />
-    <None Include="Resources\Shapefiles\PolylineBarriers1.sbx" />
-    <None Include="Resources\Shapefiles\PolylineBarriers1.shp" />
-    <None Include="Resources\Shapefiles\PolylineBarriers1.shx" />
-    <None Include="Resources\Shapefiles\Rooms.cpg" />
-    <None Include="Resources\Shapefiles\Rooms.dbf" />
-    <None Include="Resources\Shapefiles\Rooms.prj" />
-    <None Include="Resources\Shapefiles\Rooms.sbn" />
-    <None Include="Resources\Shapefiles\Rooms.sbx" />
-    <None Include="Resources\Shapefiles\Rooms.shp" />
-    <None Include="Resources\Shapefiles\Rooms.shx" />
-    <None Include="Resources\Shapefiles\Routes1.cpg" />
-    <None Include="Resources\Shapefiles\Routes1.dbf" />
-    <None Include="Resources\Shapefiles\Routes1.prj" />
-    <None Include="Resources\Shapefiles\Routes1.sbn" />
-    <None Include="Resources\Shapefiles\Routes1.sbx" />
-    <None Include="Resources\Shapefiles\Routes1.shp" />
-    <None Include="Resources\Shapefiles\Routes1.shx" />
-    <None Include="Resources\Shapefiles\Stops1.cpg" />
-    <None Include="Resources\Shapefiles\Stops1.dbf" />
-    <None Include="Resources\Shapefiles\Stops1.prj" />
-    <None Include="Resources\Shapefiles\Stops1.sbn" />
-    <None Include="Resources\Shapefiles\Stops1.sbx" />
-    <None Include="Resources\Shapefiles\Stops1.shp" />
-    <None Include="Resources\Shapefiles\Stops1.shx" />
-    <None Include="Resources\Shapefiles\UniversityBoundary.cpg" />
-    <None Include="Resources\Shapefiles\UniversityBoundary.dbf" />
-    <None Include="Resources\Shapefiles\UniversityBoundary.prj" />
-    <None Include="Resources\Shapefiles\UniversityBoundary.sbn" />
-    <None Include="Resources\Shapefiles\UniversityBoundary.sbx" />
-    <None Include="Resources\Shapefiles\UniversityBoundary.shp" />
-    <None Include="Resources\Shapefiles\UniversityBoundary.shx" />
-    <None Include="Resources\Shapefiles\WayFinder_ND_Junctions.cpg" />
-    <None Include="Resources\Shapefiles\WayFinder_ND_Junctions.dbf" />
-    <None Include="Resources\Shapefiles\WayFinder_ND_Junctions.prj" />
-    <None Include="Resources\Shapefiles\WayFinder_ND_Junctions.sbn" />
-    <None Include="Resources\Shapefiles\WayFinder_ND_Junctions.sbx" />
-    <None Include="Resources\Shapefiles\WayFinder_ND_Junctions.shp" />
-    <None Include="Resources\Shapefiles\WayFinder_ND_Junctions.shx" />
     <Content Include="Fonts\Font Awesome 5 Free-Regular-400.otf" />
     <Content Include="Fonts\Font Awesome 5 Free-Solid-900.otf" />
     <None Include="packages.config" />
@@ -274,21 +190,16 @@
     <None Include="App.config" />
   </ItemGroup>
   <ItemGroup>
-    <Resource Include="Images\uleth_logo.png" />
-  </ItemGroup>
-  <ItemGroup>
-    <Resource Include="Resources\Shapefiles\Barriers1.shp.xml" />
-    <Resource Include="Resources\Shapefiles\BuildingCameraPositions.shp.xml" />
-    <Resource Include="Resources\Shapefiles\Endpoints.shp.xml" />
-    <Resource Include="Resources\Shapefiles\Outlines.shp.xml" />
-    <Resource Include="Resources\Shapefiles\Paths.shp.xml" />
-    <Resource Include="Resources\Shapefiles\PolygonBarriers1.shp.xml" />
-    <Resource Include="Resources\Shapefiles\PolylineBarriers1.shp.xml" />
-    <Resource Include="Resources\Shapefiles\Rooms.shp.xml" />
-    <Resource Include="Resources\Shapefiles\Routes1.shp.xml" />
-    <Resource Include="Resources\Shapefiles\Stops1.shp.xml" />
-    <Resource Include="Resources\Shapefiles\UniversityBoundary.shp.xml" />
-    <Resource Include="Resources\Shapefiles\WayFinder_ND_Junctions.shp.xml" />
+    <BootstrapperPackage Include=".NETFramework,Version=v4.8">
+      <Visible>False</Visible>
+      <ProductName>Microsoft .NET Framework 4.8 %28x86 and x64%29</ProductName>
+      <Install>true</Install>
+    </BootstrapperPackage>
+    <BootstrapperPackage Include="Microsoft.Net.Framework.3.5.SP1">
+      <Visible>False</Visible>
+      <ProductName>.NET Framework 3.5 SP1</ProductName>
+      <Install>false</Install>
+    </BootstrapperPackage>
   </ItemGroup>
   <ItemGroup />
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

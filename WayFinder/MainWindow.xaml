@@ -52,18 +52,9 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
 
                         <Button Grid.Column="0" 
-                                Style="{StaticResource IconButton}"
-                                Command="{Binding HomeCommand}">
-                            <StackPanel HorizontalAlignment="Center">
-                                <fa5:SvgAwesome Icon="Solid_Home" Height="15" Foreground="{StaticResource ForegroundLightBrush}"/>
-                                <TextBlock Text="Home" />
-                            </StackPanel>
-                        </Button>
-                        <Button Grid.Column="1" 
                                 Style="{StaticResource IconButton}"
                                 Command="{Binding ZoomToRouteCommand}">
                             <StackPanel HorizontalAlignment="Center">
@@ -71,7 +62,7 @@
                                 <TextBlock Text="Zoom to Route" />
                             </StackPanel>
                         </Button>
-                        <Button Grid.Column="2" 
+                        <Button Grid.Column="1" 
                                 Style="{StaticResource IconButton}"
                                 Command="{Binding ClearCommand}">
                             <StackPanel HorizontalAlignment="Center">
@@ -108,7 +99,6 @@
                           SelectedValue="{Binding SelectedStartRoom, Mode=TwoWay}" />
 
                     <!-- Floor selector -->
-                    <!-- Need to figure out a better solution to this
                     <StackPanel Visibility="{Binding SelectedStartBuilding, Converter={local:StringToVisibilityConverter}}">
                         <TextBlock Text="Select Starting Building Floors" 
                            HorizontalAlignment="Left"
@@ -119,7 +109,6 @@
                           SelectedValuePath="Key"
                           SelectedValue="{Binding SelectedStartBuildingFloor, Mode=TwoWay}" />
                     </StackPanel>
-                    -->
                 </StackPanel>
 
                 <Border BorderBrush="{StaticResource BackgroundSecondaryBrush}"
@@ -152,7 +141,6 @@
                           SelectedValue="{Binding SelectedDestinationRoom, Mode=TwoWay}" />
 
                     <!-- Floor selector -->
-                    <!-- Need a better solution for this 
                     <StackPanel Visibility="{Binding SelectedDestinationBuilding, Converter={local:StringToVisibilityConverter}}">
                         <TextBlock Text="Select Destination Building Floors" 
                            HorizontalAlignment="Left"
@@ -163,36 +151,7 @@
                           SelectedValuePath="Key"
                           SelectedValue="{Binding SelectedDestinationBuildingFloor, Mode=TwoWay}" />
                     </StackPanel>
-                    -->
                 </StackPanel>
-
-                <!-- Better controls for floor selection
-                <StackPanel>
-                    <Border BorderBrush="{StaticResource BackgroundSecondaryBrush}"
-                        BorderThickness="0 1"
-                        Margin="0 16 0 8"/>
-
-                    <StackPanel>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-
-                            <TextBlock Text="Start Building Floors" />
-                            <ItemsControl>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Grid>
-                                            <Border />
-                                        </Grid>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </Grid>
-                    </StackPanel>
-                </StackPanel>
-                -->
 
                 <!-- Route Settings -->
                 <StackPanel>
